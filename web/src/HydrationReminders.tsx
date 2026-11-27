@@ -129,8 +129,8 @@ export function HydrationSettings({ userId }: { userId: string }) {
       </div>
       <p className="meta">
         {nativeHydration()
-          ? "Notifikasi tetap berjalan saat Atlas ditutup dan tanpa internet. Aktifkan izin notifikasi di HP."
-          : "Di browser, pengingat bekerja selama Atlas terbuka. Gunakan APK Android untuk notifikasi saat aplikasi ditutup."}
+          ? "Notifikasi tetap berjalan saat Sela ditutup dan tanpa internet. Aktifkan izin notifikasi di HP."
+          : "Di browser, pengingat bekerja selama Sela terbuka. Gunakan APK Android untuk notifikasi saat aplikasi ditutup."}
       </p>
       <p role="status" className="life-notice">
         {!stored.enabled
@@ -144,7 +144,7 @@ export function HydrationSettings({ userId }: { userId: string }) {
         {stored.enabled && stored.mode === "automatic" && nextAt === null && (
           <span className="meta">
             {" "}
-            Buka Atlas saat online untuk menyinkronkan jadwal otomatis.
+            Buka Sela saat online untuk menyinkronkan jadwal otomatis.
           </span>
         )}
       </p>
@@ -206,7 +206,7 @@ export function HydrationSettings({ userId }: { userId: string }) {
           <p className="meta">
             Jadwal offline tersimpan sampai {format(schedule.validUntil)} (
             {schedule.timezone}). Perubahan shift dan profil disinkronkan saat
-            Atlas terbuka dan online.
+            Sela terbuka dan online.
           </p>
         )}
         {stored.mode === "automatic" && stored.enabled && scheduleIssue && (

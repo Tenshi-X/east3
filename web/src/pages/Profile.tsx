@@ -46,7 +46,7 @@ export default function Profile({
           <p className="meta">Pilihan tema disimpan di perangkat ini.</p>
         </section>
         <section className="card">
-          <h2>Atlas pribadi</h2>
+          <h2>Sela pribadi</h2>
           <p className="muted" style={{ marginTop: 8 }}>
             Agenda, keuangan, dan ruang pribadimu dalam satu tempat.
           </p>

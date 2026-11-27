@@ -62,9 +62,9 @@ public class PersonalReminderReceiver extends BroadcastReceiver {
                     if(Build.VERSION.SDK_INT>=26)c.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"Pengingat aktivitas",NotificationManager.IMPORTANCE_DEFAULT));
                     Intent open=new Intent(c,MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     PendingIntent content=PendingIntent.getActivity(c,ID,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-                    // Lock-screen previews omit the activity title because Atlas contains personal data.
+                    // Lock-screen previews omit the activity title because Sela contains personal data.
                     NotificationCompat.Builder notification=new NotificationCompat.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_stat_water)
-                        .setContentTitle("Ada aktivitas dalam rencanamu").setContentText("Buka Atlas untuk memeriksa dan mencatat aktivitas.")
+                        .setContentTitle("Ada aktivitas dalam rencanamu").setContentText("Buka Sela untuk memeriksa dan mencatat aktivitas.")
                         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(content).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_REMINDER);
                     NotificationManagerCompat.from(c).notify(ID,notification.build());
                 }

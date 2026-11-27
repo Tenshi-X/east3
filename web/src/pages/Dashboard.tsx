@@ -69,7 +69,7 @@ const quick: { title: string; to: string; icon: IconName }[] = [
   },
   { title: "Catatan baru", to: "/notes?new=1", icon: "edit_note" },
 ];
-export default function Dashboard({ user }: { user: any }) {
+export default function Dashboard() {
   const nav = useNavigate();
   const feedback = useFeedback();
   const panel = useCreatePanel("/", "task");
@@ -290,82 +290,122 @@ export default function Dashboard({ user }: { user: any }) {
   };
   return (
     <>
-      <div className="screen-scroll editorial-scroll">
+      <div className="screen-scroll today-scroll">
         <div className="content-width dashboard-page">
-          <header className="editorial-heading">
+          <header className="today-heading">
             <div>
               <time dateTime={scheduleDay}>{dateLabel.format(date)}</time>
-              <h2>Hari ini</h2>
+              <h1>Hari ini</h1>
             </div>
             <IconButton
               icon="add"
               label="Tambah"
-              className="editorial-add"
+              className="today-add"
               onClick={() => setQuickOpen(true)}
             />
           </header>
-          <nav
-            ref={weekStrip}
-            className="editorial-week"
-            aria-label="Tanggal minggu ini"
-          >
-            {week.map((day) => {
-              const dayDate = new Date(`${day}T12:00:00Z`);
-              return (
+          <section className="day-overview" aria-label="Prioritas hari ini">
+            <section className="today-shift" aria-label="Jadwal kerja">
+              <div className="today-shift-copy">
+                <p>
+                  <Icon name="schedule" /> Jadwal kerja
+                </p>
+                {life.loading ? (
+                  <p role="status">Memuat jadwal…</p>
+                ) : life.error ? (
+                  <p>Jadwal belum dapat dimuat.</p>
+                ) : (
+                  <>
+                    <h2>
+                      {shift?.code === "L"
+                        ? "Hari libur"
+                        : shiftLabel
+                          ? `Shift ${shiftLabel.toLowerCase()}`
+                          : "Belum ada shift"}
+                    </h2>
+                    {shift?.start_time && shift.end_time && life.data && (
+                      <p>
+                        {clockInZone(shift.start_time, life.data.timezone)}–
+                        {clockInZone(shift.end_time, life.data.timezone)}
+                        {localDay(shift.end_time, life.data.timezone) >
+                        localDay(shift.start_time, life.data.timezone)
+                          ? " (+1 hari)"
+                          : ""}
+                      </p>
+                    )}
+                  </>
+                )}
                 <Link
-                  key={day}
-                  to={`/calendar?date=${day}`}
-                  aria-label={dateLabel.format(dayDate)}
-                  aria-current={day === scheduleDay ? "date" : undefined}
+                  className="today-shift-link"
+                  to="/plan"
+                  aria-label="Buka rencana hari ini"
                 >
-                  <span>{weekday.format(dayDate)}</span>
-                  <strong>{dayDate.getUTCDate()}</strong>
+                  Lihat rencana <Icon name="chevron_right" />
                 </Link>
-              );
-            })}
-          </nav>
-          <section className="editorial-shift" aria-label="Jadwal kerja">
-            <div className="editorial-shift-copy">
-              <p>
-                <Icon name="schedule" /> Jadwal kerja
-              </p>
-              {life.loading ? (
-                <p role="status">Memuat jadwal…</p>
-              ) : life.error ? (
-                <p>Jadwal belum dapat dimuat.</p>
+              </div>
+              {tasksReady ? (
+                <ProgressRing
+                  value={tasksDone}
+                  total={tasks.length}
+                  label="Prioritas selesai"
+                />
               ) : (
-                <>
-                  <h2>
-                    {shift?.code === "L"
-                      ? "Hari libur"
-                      : shiftLabel
-                        ? `Shift ${shiftLabel.toLowerCase()}`
-                        : "Belum ada shift"}
-                  </h2>
-                  {shift?.start_time && shift.end_time && life.data && (
-                    <p>
-                      {clockInZone(shift.start_time, life.data.timezone)}–
-                      {clockInZone(shift.end_time, life.data.timezone)}
-                      {localDay(shift.end_time, life.data.timezone) >
-                      localDay(shift.start_time, life.data.timezone)
-                        ? " (+1 hari)"
-                        : ""}
-                    </p>
-                  )}
-                </>
+                <div className="day-ring-placeholder">
+                  <Icon name="checklist" />
+                </div>
               )}
+            </section>
+            <p className="sr-only">
+              {tasksReady
+                ? tasks.length
+                  ? tasksDone === tasks.length
+                    ? "Semua prioritas selesai."
+                    : `${tasks.length - tasksDone} prioritas masih menunggu.`
+                  : "Belum ada prioritas."
+                : data.tasks.error
+                  ? "Prioritas belum dapat dimuat."
+                  : "Memuat progres prioritas."}
+            </p>
+            <div className="day-metrics" aria-label="Ringkasan hari ini">
+              <Link to={`/calendar?date=${scheduleDay}`} className="day-metric">
+                <Icon name="event" />
+                <span>
+                  <strong>{eventsReady ? events.length : "-"}</strong>
+                  <span>agenda</span>
+                </span>
+              </Link>
+              <Link to="/habits" className="day-metric">
+                <Icon name="check_circle" />
+                <span>
+                  <strong>
+                    {habitsReady ? `${completed}/${habits.length}` : "-"}
+                  </strong>
+                  <span>kebiasaan</span>
+                </span>
+              </Link>
+              <Link to="/finance" className="day-metric">
+                <Icon name="account_balance_wallet" />
+                <span>
+                  <strong className="metric-link-label">Keuangan</strong>
+                  <span>bulan ini</span>
+                </span>
+              </Link>
             </div>
-            <Link
-              className="editorial-shift-link"
-              to="/plan"
-              aria-label="Buka rencana hari ini"
-            >
-              <Icon name="chevron_right" />
-            </Link>
           </section>
-          <div className="editorial-activity">
+
+          <nav className="today-actions" aria-label="Aksi cepat">
+            {quick.map((action) => (
+              <Link key={action.to} to={action.to}>
+                <span className="quick-icon">
+                  <Icon name={action.icon} />
+                </span>
+                <span>{action.title}</span>
+              </Link>
+            ))}
+          </nav>
+          <div className="today-activity">
             <CardCarousel title="Aktivitas hari ini" icon="calendar_month">
-              <div className="editorial-first-slide">
+              <div className="today-first-slide">
                 <Section
                   title="Agenda hari ini"
                   action={
@@ -381,7 +421,7 @@ export default function Dashboard({ user }: { user: any }) {
                   {!data.events.loading &&
                     !data.events.error &&
                     (events.length ? (
-                      <div className="list editorial-timeline">
+                      <div className="list today-timeline">
                         {events.slice(0, 3).map((e) => (
                           <button
                             type="button"
@@ -407,9 +447,9 @@ export default function Dashboard({ user }: { user: any }) {
                       <p className="muted">Belum ada agenda hari ini.</p>
                     ))}
                 </Section>
-                <section className="editorial-routines" aria-label="Rutinitas">
-                  <div className="editorial-routine">
-                    <div className="editorial-routine-icons">
+                <section className="today-routines" aria-label="Rutinitas">
+                  <div className="today-routine">
+                    <div className="today-routine-icons">
                       <Icon name="water_drop" />
                       {water && (
                         <IconButton
@@ -444,8 +484,8 @@ export default function Dashboard({ user }: { user: any }) {
                       />
                     )}
                   </div>
-                  <Link className="editorial-routine" to="/workout">
-                    <div className="editorial-routine-icons">
+                  <Link className="today-routine" to="/workout">
+                    <div className="today-routine-icons">
                       <Icon name="fitness_center" />
                       <Icon name="chevron_right" />
                     </div>
@@ -582,73 +622,31 @@ export default function Dashboard({ user }: { user: any }) {
               </Section>
             </CardCarousel>
           </div>
-          <section className="day-overview" aria-labelledby="day-heading">
-            <div className="day-overview-main">
-              <div className="day-copy">
-                <p className="day-greeting">
-                  Selamat datang,{" "}
-                  {user?.display_name?.split(" ")[0] || "Pengguna"}
-                </p>
-                <h2 id="day-heading">Harimu, satu per satu.</h2>
-                <p className="muted">
-                  {tasksReady
-                    ? tasks.length
-                      ? tasksDone === tasks.length
-                        ? "Prioritas hari ini sudah selesai. Beri waktu untuk dirimu."
-                        : `${tasks.length - tasksDone} prioritas masih menunggu. Mulai dari yang paling penting.`
-                      : "Belum ada prioritas. Tentukan satu hal yang ingin kamu selesaikan."
-                    : data.tasks.error
-                      ? "Prioritas belum dapat dimuat. Coba lagi dari kartu Prioritas."
-                      : "Menyiapkan ringkasan harimu."}
-                </p>
-                <Button variant="tonal day-action" onClick={() => nav("/plan")}>
-                  <Icon name="schedule" />
-                  Lihat rencana
-                </Button>
-              </div>
-              {tasksReady ? (
-                <ProgressRing
-                  value={tasksDone}
-                  total={tasks.length}
-                  label="Prioritas selesai"
-                />
-              ) : (
-                <div className="day-ring-placeholder">
-                  <Icon name="checklist" />
-                </div>
-              )}
-            </div>
-            <div className="day-metrics" aria-label="Ringkasan hari ini">
-              <Link to="/calendar" className="day-metric">
-                <Icon name="event" />
-                <span>
-                  <strong>{eventsReady ? events.length : "-"}</strong>
-                  <span>agenda</span>
-                </span>
-              </Link>
-              <Link to="/habits" className="day-metric">
-                <Icon name="check_circle" />
-                <span>
-                  <strong>
-                    {habitsReady ? `${completed}/${habits.length}` : "-"}
-                  </strong>
-                  <span>kebiasaan</span>
-                </span>
-              </Link>
-              <Link to="/finance" className="day-metric">
-                <Icon name="account_balance_wallet" />
-                <span>
-                  <strong className="metric-link-label">Keuangan</strong>
-                  <span>bulan ini</span>
-                </span>
-              </Link>
-            </div>
-          </section>
+          <nav
+            ref={weekStrip}
+            className="today-week"
+            aria-label="Tanggal minggu ini"
+          >
+            {week.map((day) => {
+              const dayDate = new Date(`${day}T12:00:00Z`);
+              return (
+                <Link
+                  key={day}
+                  to={`/calendar?date=${day}`}
+                  aria-label={dateLabel.format(dayDate)}
+                  aria-current={day === scheduleDay ? "date" : undefined}
+                >
+                  <span>{weekday.format(dayDate)}</span>
+                  <strong>{dayDate.getUTCDate()}</strong>
+                </Link>
+              );
+            })}
+          </nav>
           <LifePanelContent life={life} />
           <PersonalDay />
           <CardCarousel title="Ringkasan & program" icon="edit_note">
             <Section
-              title="Ringkasan Atlas"
+              title="Ringkasan Sela"
               action={
                 <Button
                   variant="text"
@@ -685,7 +683,7 @@ export default function Dashboard({ user }: { user: any }) {
                     </>
                   ) : (
                     <p className="muted" style={{ marginTop: 12 }}>
-                      Minta Atlas membantu merangkum harimu.
+                      Minta Sela membantu merangkum harimu.
                     </p>
                   )}
                 </div>

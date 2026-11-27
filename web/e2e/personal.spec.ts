@@ -223,7 +223,7 @@ test("backup download excludes credentials and restore requires a review step", 
   await page.goto("/personal");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Unduh backup", exact: true }).click();
-  expect((await download).suggestedFilename()).toMatch(/^Atlas-Backup-/);
+  expect((await download).suggestedFilename()).toMatch(/^Sela-Backup-/);
   await page
     .locator('input[type="file"]')
     .setInputFiles({
@@ -310,7 +310,7 @@ test("AI memory suggestions stay editable and are saved only after the explicit 
     }),
   );
   await page
-    .getByLabel("Pesan untuk Atlas")
+    .getByLabel("Pesan untuk Sela")
     .fill("Ingat saya ingin fokus HUPI");
   await page.getByRole("button", { name: "Kirim pesan", exact: true }).click();
   await expect(page.getByLabel("Usulan memori")).toHaveValue("Fokus HUPI");
@@ -390,17 +390,17 @@ test("Android lock rejects failed authentication and protects the app again on b
   });
   await page.goto("/profile");
   await expect(
-    page.getByRole("heading", { name: "Atlas terkunci" }),
+    page.getByRole("heading", { name: "Sela terkunci" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Buka Atlas", exact: true }).click();
+  await page.getByRole("button", { name: "Buka Sela", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Atlas terkunci" }),
+    page.getByRole("heading", { name: "Sela terkunci" }),
   ).toBeVisible();
   await expect(
     page.getByText("seva@example.test", { exact: true }),
   ).toHaveCount(0);
   await page.evaluate(() => ((window as any).personalDevice.deny = false));
-  await page.getByRole("button", { name: "Buka Atlas", exact: true }).click();
+  await page.getByRole("button", { name: "Buka Sela", exact: true }).click();
   await expect(
     page.getByRole("button", {
       name: "Nonaktifkan kunci aplikasi",
@@ -413,7 +413,7 @@ test("Android lock rejects failed authentication and protects the app again on b
     }),
   );
   await expect(
-    page.getByRole("heading", { name: "Atlas terkunci" }),
+    page.getByRole("heading", { name: "Sela terkunci" }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Keluar dari akun", exact: true })

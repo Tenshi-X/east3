@@ -52,12 +52,12 @@ public class HydrationPlugin extends Plugin {
             return;
         }
         if (enabled && !HydrationAlarm.permitted(getContext())) {
-            call.reject("Izinkan notifikasi Atlas di Pengaturan HP, lalu coba aktifkan lagi.");
+            call.reject("Izinkan notifikasi Sela di Pengaturan HP, lalu coba aktifkan lagi.");
             return;
         }
         try {
             if (enabled && automatic && (!HydrationSchedule.validWindows(HydrationAlarm.windows(windows), from, until) || until <= System.currentTimeMillis())) {
-                call.reject("Jadwal otomatis belum tersedia. Buka Atlas untuk menyinkronkan ulang.");
+                call.reject("Jadwal otomatis belum tersedia. Buka Sela untuk menyinkronkan ulang.");
                 return;
             }
             HydrationAlarm.cancel(getContext());
@@ -78,7 +78,7 @@ public class HydrationPlugin extends Plugin {
     public void testNotification(PluginCall call) {
         try {
             if (!HydrationAlarm.permitted(getContext())) {
-                call.reject("Izinkan notifikasi Atlas di Pengaturan HP terlebih dahulu.");
+                call.reject("Izinkan notifikasi Sela di Pengaturan HP terlebih dahulu.");
                 return;
             }
             HydrationAlarm.show(getContext(), true);

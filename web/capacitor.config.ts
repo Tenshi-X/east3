@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.atlas.app",
-  appName: "Atlas",
+  appName: "Sela",
   webDir: "dist",
   plugins: {
     SystemBars: {

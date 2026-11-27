@@ -116,7 +116,7 @@ public final class HydrationAlarm {
             .setSmallIcon(R.drawable.ic_stat_water)
             .setColor(0xff088395)
             .setContentTitle(test ? "Pengingat minum air siap" : "Waktunya minum air putih")
-            .setContentText(test ? "Notifikasi Atlas sudah diizinkan di HP ini." : "Sempatkan minum air putih. Ketuk untuk mencatat di Kebiasaan.")
+            .setContentText(test ? "Notifikasi Sela sudah diizinkan di HP ini." : "Sempatkan minum air putih. Ketuk untuk mencatat di Kebiasaan.")
             .setContentIntent(content)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

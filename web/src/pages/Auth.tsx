@@ -9,13 +9,11 @@ export default function Auth({ onAuthed }: { onAuthed: (u: any) => void }) {
     [error, setError] = useState("");
   return (
     <main className="auth-scroll">
-      <div className="auth-card auth-editorial">
+      <div className="auth-card auth-panel">
         <header>
-          <span className="atlas-monogram" aria-hidden="true">
-            A
-          </span>
-          <h1>Atlas</h1>
-          <h2>Selamat datang kembali</h2>
+          <img className="sela-mark" src="/icons/icon.svg" width="48" height="48" alt="" />
+          <h1>Sela</h1>
+          <h2>Masuk ke Sela</h2>
         </header>
         <form
           className="form"

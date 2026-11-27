@@ -170,7 +170,7 @@ export default function Personal() {
         {data && tab === "profile" && (
           <>
             <section className="card personal-stack">
-              <h2>Hal yang perlu Atlas pahami</h2>
+              <h2>Hal yang perlu Sela pahami</h2>
               <p className="meta">
                 Isi fakta dan preferensi yang masih berlaku. Profil kesehatan
                 dan jadwal shift tetap memakai catatan yang sudah ada.
@@ -200,7 +200,7 @@ export default function Personal() {
                     ],
                     [
                       "communication",
-                      "Cara Atlas menjawab",
+                      "Cara Sela menjawab",
                       "Contoh: singkat, langsung ke langkah praktis",
                     ],
                   ] as const
@@ -258,7 +258,7 @@ export default function Personal() {
                   try {
                     const r = await api.personal("backup");
                     const content = JSON.stringify(r, null, 2),
-                      filename = `Atlas-Backup-${todayStr()}.json`;
+                      filename = `Sela-Backup-${todayStr()}.json`;
                     if (personalNative)
                       await PersonalDevice.saveBackup({ content, filename });
                     else {

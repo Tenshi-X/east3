@@ -138,7 +138,7 @@ export default function Calendar() {
         await api.aiChat(natural.trim(), conv.data.id);
         setNatural("");
         feedback.notify(
-          "Permintaan diproses. Periksa agenda yang ditambahkan Atlas.",
+          "Permintaan diproses. Periksa agenda yang ditambahkan Sela.",
         );
       } else {
         if (!title.trim()) throw new Error("Isi judul acara.");

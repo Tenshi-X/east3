@@ -94,8 +94,15 @@ for (const action of [
     mock,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Tambah", exact: true }).click();
-    await page.getByRole("button", { name: action.label, exact: true }).click();
+    if (action.table === "events" || action.table === "transactions") {
+      await page
+        .getByRole("navigation", { name: "Aksi cepat" })
+        .getByRole("link", { name: action.label, exact: true })
+        .click();
+    } else {
+      await page.getByRole("button", { name: "Tambah", exact: true }).click();
+      await page.getByRole("button", { name: action.label, exact: true }).click();
+    }
     const dialog = page.getByRole("dialog", {
       name: action.dialog,
       exact: true,
@@ -241,7 +248,7 @@ test("AI history, multiline composer, failed text/image send and retry", async (
   await expect(page.getByRole("log")).toContainText(
     "Halo, ada yang bisa dibantu?",
   );
-  const composer = page.getByLabel("Pesan untuk Atlas");
+  const composer = page.getByLabel("Pesan untuk Sela");
   await composer.fill("Baris satu\nBaris dua");
   await page.locator("input[type=file]").setInputFiles({
     name: "gambar.png",
@@ -319,7 +326,7 @@ for (const width of [320, 360, 390, 412, 600])
       "/profile",
     ]) {
       await page.goto(path);
-      await expect(page.locator(".app-bar h1")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(
         page.getByRole("status", { name: "Memuat", exact: true }),
       ).toHaveCount(0);
@@ -377,7 +384,7 @@ rawTest(
     await mockAPI(page, false);
     await page.goto("/login");
     await expect(
-      page.getByRole("heading", { name: "Atlas", exact: true }),
+      page.getByRole("heading", { name: "Sela", exact: true }),
     ).toBeVisible();
     await page.getByLabel("Email", { exact: true }).fill("seva@example.test");
     await page.getByLabel("Kata sandi", { exact: true }).fill("rahasia123");
@@ -412,7 +419,7 @@ test("visual review captures primary screens and editor", async ({
     editor: "/notes?new=1",
   })) {
     await page.goto(path);
-    await expect(page.locator(".app-bar h1")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByRole("status", { name: "Memuat", exact: true }),
     ).toHaveCount(0);

@@ -174,7 +174,7 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
         className="messages"
         ref={boxRef}
         role="log"
-        aria-label="Percakapan Atlas AI"
+        aria-label="Percakapan Sela AI"
         aria-busy={loading || busy}
         onScroll={() => {
           const box = boxRef.current!;
@@ -190,8 +190,8 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
         {!loading && !historyFailed && messages.length === 0 && (
           <div className="chat-welcome">
             <Icon name="auto_awesome" />
-            <h2>Ada yang bisa Atlas bantu?</h2>
-            <p className="muted">Ceritakan rencanamu atau catat sesuatu.</p>
+            <h2>Apa yang perlu diatur hari ini?</h2>
+            <p className="muted">Minta ringkasan agenda, catat aktivitas, atau susun prioritas.</p>
             <div className="suggestions">
               {[
                 "Berat saya 47 kg, tinggi 165 cm. Bantu simpan profil saya.",
@@ -218,7 +218,7 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
           <div
             key={i}
             className={`bubble ${m.role === "user" ? "user" : "assistant"}`}
-            aria-label={m.role === "user" ? "Anda" : "Atlas"}
+            aria-label={m.role === "user" ? "Anda" : "Sela"}
           >
             {m.image && <img src={m.image} alt="Gambar yang dikirim" />}
             {m.content}
@@ -264,7 +264,7 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
               <span />
               <span />
             </span>
-            <span>Atlas sedang menyiapkan jawaban…</span>
+            <span>Sela sedang menyiapkan jawaban…</span>
           </div>
         )}
       </div>
@@ -308,8 +308,8 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
           <textarea
             rows={1}
             ref={textRef}
-            aria-label="Pesan untuk Atlas"
-            placeholder={sending ? "Menunggu jawaban Atlas…" : "Tulis pesan…"}
+            aria-label="Pesan untuk Sela"
+            placeholder={sending ? "Menunggu jawaban Sela…" : "Tulis pesan…"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={busy || loading || historyFailed}
@@ -337,7 +337,7 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
         <p className="chat-caption">
           {reading
             ? "Menyiapkan gambar…"
-            : "Atlas memakai AI. Periksa kembali informasi penting."}
+            : "Sela memakai AI. Periksa kembali informasi penting."}
         </p>
       </div>
     </div>

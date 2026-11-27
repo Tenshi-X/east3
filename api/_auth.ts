@@ -101,6 +101,6 @@ export async function requireUser(req: { headers: any }) {
   );
 
   if (!user) return { user: null, error: 'User not found' };
-  if (!(await isAtlasOwner(user))) return { user: null, error: 'Atlas hanya tersedia untuk akun pemilik.' };
+  if (!(await isAtlasOwner(user))) return { user: null, error: 'Sela hanya tersedia untuk akun pemilik.' };
   return { user, error: null };
 }

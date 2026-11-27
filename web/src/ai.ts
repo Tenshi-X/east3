@@ -1,4 +1,4 @@
-// Atlas AI Provider abstraction (client side).
+// Sela AI Provider abstraction (client side).
 // Server (/api/ai-proxy) abstracts the real providers: OpenRouter free models
 // with automatic fallback between free models. UI NEVER calls
 // any provider directly — it goes through this service + the API layer.
@@ -14,7 +14,7 @@ export const atlasAI: AIProvider = {
   async generate(text, conversationId) {
     let id = conversationId;
     if (!id) {
-      const conv = await api.create('ai_conversations', { title: 'Atlas' });
+      const conv = await api.create('ai_conversations', { title: 'Sela' });
       id = conv.data.id;
     }
     return api.aiChat(text, id!);

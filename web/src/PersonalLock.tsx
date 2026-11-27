@@ -20,7 +20,7 @@ export function LockSettings({ userId }: { userId: string }) {
       <h2>Kunci aplikasi</h2>
       <p className="meta">
         {personalNative
-          ? "Gunakan biometrik atau kunci layar HP ketika membuka Atlas kembali. Pengaturan berlaku pada perangkat ini."
+          ? "Gunakan biometrik atau kunci layar HP ketika membuka Sela kembali. Pengaturan berlaku pada perangkat ini."
           : "Kunci dengan biometrik tersedia pada APK Android. Akses data tetap dibatasi ke akun pemilik di server."}
       </p>
       {personalNative && !status && !error && <LoadingState />}
@@ -122,7 +122,7 @@ export default function PersonalLock({
     return (
       <main className="auth-scroll">
         <div className="auth-card personal-stack">
-          <h1>Atlas terkunci</h1>
+          <h1>Sela terkunci</h1>
           <p>Buka dengan keamanan perangkatmu untuk melanjutkan.</p>
           <ErrorState message={error} />
           <Button
@@ -142,7 +142,7 @@ export default function PersonalLock({
               }
             }}
           >
-            Buka Atlas
+            Buka Sela
           </Button>
           <Button variant="text" disabled={busy} onClick={onLogout}>
             Keluar dari akun

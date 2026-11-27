@@ -108,7 +108,7 @@ async function refreshSchedule(userId: string, force = false) {
         schedule.validUntil <= Date.now()
       )
         throw new Error(
-          "Jadwal otomatis belum tersedia. Perbarui backend Atlas dan coba lagi.",
+          "Jadwal otomatis belum tersedia. Perbarui backend Sela dan coba lagi.",
         );
       localStorage.setItem(scheduleKey(userId), JSON.stringify(schedule));
       localStorage.setItem(
@@ -222,7 +222,7 @@ export async function requestHydrationPermission() {
   if (nativeHydration()) {
     if (!(await NativeHydration.requestPermission()).granted)
       throw new Error(
-        "Izinkan notifikasi Atlas di Pengaturan HP, lalu coba aktifkan lagi.",
+        "Izinkan notifikasi Sela di Pengaturan HP, lalu coba aktifkan lagi.",
       );
     return;
   }

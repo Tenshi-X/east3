@@ -10,7 +10,7 @@ export async function handleAuthRequest(
     if (path === "register" && req.method === "POST")
       return res
         .status(403)
-        .json({ error: "Atlas adalah aplikasi pribadi. Pendaftaran ditutup." });
+        .json({ error: "Sela adalah aplikasi pribadi. Pendaftaran ditutup." });
     if (path === "login" && req.method === "POST") {
       const { email, password } = req.body || {};
       if (
@@ -33,7 +33,7 @@ export async function handleAuthRequest(
           .status(403)
           .json({
             error:
-              "Atlas hanya tersedia untuk akun pemilik. Periksa konfigurasi pemilik jika ini akunmu.",
+              "Sela hanya tersedia untuk akun pemilik. Periksa konfigurasi pemilik jika ini akunmu.",
           });
       const { password_hash, salt, ...publicUser } = user;
       return res.json({ token: signToken({ sub: user.id }), user: publicUser });
@@ -81,7 +81,7 @@ export async function handleAuthRequest(
       .status(503)
       .json({
         error: ["42P01", "42703"].includes(error.code)
-          ? "Jalankan migrasi database untuk mengaktifkan Atlas pribadi."
+          ? "Jalankan migrasi database untuk mengaktifkan Sela pribadi."
           : "Akun belum dapat diperiksa. Coba lagi saat koneksi tersedia.",
       });
   }

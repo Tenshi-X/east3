@@ -20,7 +20,7 @@ for (const [width, theme] of [
     );
     await page.goto("/");
     const overview = page.getByRole("region", {
-      name: "Harimu, satu per satu.",
+      name: "Prioritas hari ini",
     });
     await expect(
       overview.getByRole("img", { name: "Prioritas selesai: 0 dari 5" }),
@@ -34,6 +34,9 @@ for (const [width, theme] of [
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await expect(
+      page.getByRole("link", { name: "Buka rencana hari ini", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
     await page.screenshot({
       path: `test-results/overview-${width}-${theme}.png`,
     });
@@ -71,7 +74,7 @@ for (const [width, theme] of [
     ).toBeVisible();
     await page.getByRole("link", { name: "Beranda", exact: true }).click();
     await overview
-      .getByRole("button", { name: "Lihat rencana", exact: true })
+      .getByRole("link", { name: "Buka rencana hari ini", exact: true })
       .click();
     await expect(
       page.getByRole("heading", { name: "Rencana hari ini", exact: true }),
@@ -153,7 +156,7 @@ test("keyboard use of offscreen cards keeps app navigation in view", async ({
   ).toBeInViewport({ ratio: 1 });
 });
 
-test("editorial home shows the shift, logs water, and opens a selected calendar day", async ({
+test("home shows the shift, logs water, and opens a selected calendar day", async ({
   page,
   mock,
 }) => {

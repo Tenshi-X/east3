@@ -170,7 +170,7 @@ export async function handleDataRequest(
     )
       return res
         .status(405)
-        .json({ error: "Gunakan aksi Atlas untuk mengubah data ini." });
+        .json({ error: "Gunakan aksi Sela untuk mengubah data ini." });
     const q = req.query ?? {};
     let cols = await columnsFor(table);
 

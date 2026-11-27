@@ -37,7 +37,7 @@ export function ReminderSettings({ enabled }: { enabled: boolean }) {
       <h2>Pengingat mengikuti ritmemu</h2>
       <p className="meta">
         Pengingat mengikuti rencana terbaru dan menghindari waktu tidur.
-        {personalNative?" APK menyimpan jadwal hingga hari berikutnya agar dapat mengingatkan saat ditutup. Buka Atlas untuk menyinkronkan perubahan; penghemat baterai dapat menunda notifikasi.":" Di browser, pengingat tersedia saat Atlas terbuka dan terlihat."}
+        {personalNative?" APK menyimpan jadwal hingga hari berikutnya agar dapat mengingatkan saat ditutup. Buka Sela untuk menyinkronkan perubahan; penghemat baterai dapat menunda notifikasi.":" Di browser, pengingat tersedia saat Sela terbuka dan terlihat."}
       </p>
       <Button variant="tonal" disabled={busy} onClick={() => void toggle()}>
         {enabled
@@ -107,7 +107,7 @@ export default function Reminders({ userId }: { userId: string }) {
         if ("Notification" in window && Notification.permission === "granted") {
           const registration = await navigator.serviceWorker?.getRegistration();
           const options = {
-            body: "Buka Atlas untuk mencatat, menunda, atau melewati aktivitas.",
+            body: "Buka Sela untuk mencatat, menunda, atau melewati aktivitas.",
             tag: key,
             icon: "/icons/icon-192.png",
           };

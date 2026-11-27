@@ -204,7 +204,7 @@ export function createFreeRouter(
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey}`,
-              "X-Title": "Atlas",
+              "X-Title": "Sela",
             },
             body: JSON.stringify(body),
             signal: AbortSignal.timeout(

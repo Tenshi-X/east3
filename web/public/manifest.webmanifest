@@ -1,14 +1,14 @@
 {
-  "name": "Atlas",
-  "short_name": "Atlas",
-  "description": "Atlas - Personal AI Secretary",
+  "name": "Sela",
+  "short_name": "Sela",
+  "description": "Jadwal, rutinitas, dan keuangan pribadi",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#211a17",
-  "background_color": "#211a17",
+  "theme_color": "#151e19",
+  "background_color": "#151e19",
   "lang": "id",
   "categories": ["productivity", "lifestyle"],
   "icons": [
@@ -25,7 +25,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

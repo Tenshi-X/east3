@@ -60,7 +60,7 @@ test("Android permission denial, test notification, tap routing, and logout", as
   });
   await card.getByRole("button", { name: "Aktifkan pengingat minum" }).click();
   await expect(card.getByRole("alert")).toContainText(
-    "Izinkan notifikasi Atlas",
+    "Izinkan notifikasi Sela",
   );
   expect(
     await page.evaluate(() => localStorage.getItem("atlas:hydration:user")),

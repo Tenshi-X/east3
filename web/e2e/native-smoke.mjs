@@ -55,7 +55,7 @@ try {
     page.getByRole("heading", { name: "Hari ini", exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "AI", exact: true }).click();
-  const composer = page.getByLabel("Pesan untuk Atlas");
+  const composer = page.getByLabel("Pesan untuk Sela");
   await composer.click();
   await expect
     .poll(() => page.locator(".app-frame").getAttribute("class"))
@@ -70,7 +70,7 @@ try {
     .poll(() => page.locator(".app-frame").getAttribute("class"))
     .not.toContain("keyboard-open");
   await expect(
-    page.getByRole("heading", { name: "Atlas AI", exact: true }),
+    page.getByRole("heading", { name: "Sela AI", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Kirim pesan" }).click();
   await expect(page.getByRole("log")).toContainText("Balasan pengujian lokal.");

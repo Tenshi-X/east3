@@ -1,16 +1,17 @@
-/* Atlas PWA Service Worker
+/* Sela PWA Service Worker
    Strategy: cache-first for static app-shell assets (JS/CSS/HTML/icons/manifest),
    network-only for /api/* (never cache user/API data aggressively).
    Version bump invalidates previous caches on deploy.
 */
-const CACHE_NAME = 'atlas-shell-v5';
+const CACHE_NAME = 'atlas-shell-v7';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icons/icon.svg',
   '/icons/icon-192.png',
-  '/icons/icon-512.png'
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -3,10 +3,12 @@ import { Icon, type IconName } from "../ui";
 
 const groups: {
   title: string;
+  tone: "schedule" | "wellness" | "personal";
   links: { to: string; title: string; description: string; icon: IconName }[];
 }[] = [
   {
     title: "Rencana & jadwal",
+    tone: "schedule",
     links: [
       {
         to: "/plan",
@@ -24,6 +26,7 @@ const groups: {
   },
   {
     title: "Kesehatan & rutinitas",
+    tone: "wellness",
     links: [
       {
         to: "/health",
@@ -47,6 +50,7 @@ const groups: {
   },
   {
     title: "Catatan & data pribadi",
+    tone: "personal",
     links: [
       {
         to: "/capture",
@@ -77,7 +81,7 @@ export default function Space() {
       <div className="content-width space-page">
         {groups.map((group) => (
           <section
-            className="space-group"
+            className={`space-group space-group--${group.tone}`}
             key={group.title}
             aria-label={group.title}
           >

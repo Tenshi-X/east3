@@ -64,7 +64,7 @@ public class PersonalDevicePlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 cancellation = new CancellationSignal();
-                new BiometricPrompt.Builder(getContext()).setTitle("Buka Atlas")
+                new BiometricPrompt.Builder(getContext()).setTitle("Buka Sela")
                     .setSubtitle("Konfirmasi dengan keamanan perangkatmu")
                     .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                     .build().authenticate(cancellation,getContext().getMainExecutor(),new BiometricPrompt.AuthenticationCallback() {
@@ -72,12 +72,12 @@ public class PersonalDevicePlugin extends Plugin {
                             authenticatedAt = android.os.SystemClock.elapsedRealtime(); authenticating = false; call.resolve();
                         }
                         @Override public void onAuthenticationError(int code, CharSequence message) {
-                            authenticating = false; call.reject("Atlas tetap terkunci. Coba buka kembali dengan keamanan perangkat.");
+                            authenticating = false; call.reject("Sela tetap terkunci. Coba buka kembali dengan keamanan perangkat.");
                         }
                     });
             } else {
                 KeyguardManager manager = (KeyguardManager)getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
-                Intent intent = manager.createConfirmDeviceCredentialIntent("Buka Atlas","Konfirmasi kunci layar perangkatmu");
+                Intent intent = manager.createConfirmDeviceCredentialIntent("Buka Sela","Konfirmasi kunci layar perangkatmu");
                 if (intent == null) { authenticating = false; call.reject("Kunci layar belum tersedia."); return; }
                 startActivityForResult(call,intent,"credentialResult");
             }
@@ -87,7 +87,7 @@ public class PersonalDevicePlugin extends Plugin {
         authenticating = false;
         if (call == null) return;
         if (result.getResultCode() == Activity.RESULT_OK) { authenticatedAt=android.os.SystemClock.elapsedRealtime(); call.resolve(); }
-        else call.reject("Atlas tetap terkunci.");
+        else call.reject("Sela tetap terkunci.");
     }
     @PluginMethod public void setLock(PluginCall call) {
         String id=call.getString("userId","");
@@ -115,7 +115,7 @@ public class PersonalDevicePlugin extends Plugin {
         String content=call.getString("content","");
         if (content.length()>4500000 || content.isEmpty()) { call.reject("Ukuran backup tidak didukung."); return; }
         Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE,call.getString("filename","Atlas-Backup.json"));
+        intent.putExtra(Intent.EXTRA_TITLE,call.getString("filename","Sela-Backup.json"));
         try { startActivityForResult(call,intent,"backupResult"); }
         catch (RuntimeException error) { call.reject("Pemilih berkas belum tersedia."); }
     }

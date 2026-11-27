@@ -6,7 +6,7 @@ for (const fail of [false, true]) {
     mock,
   }) => {
     await page.goto("/ai");
-    const input = page.getByLabel("Pesan untuk Atlas");
+    const input = page.getByLabel("Pesan untuk Sela");
     await expect(input).toBeEnabled();
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
@@ -36,7 +36,7 @@ for (const fail of [false, true]) {
       await expect(input).toBeEmpty();
       await expect(input).toHaveAttribute(
         "placeholder",
-        "Menunggu jawaban Atlas…",
+        "Menunggu jawaban Sela…",
       );
       await expect(page.getByAltText("Pratinjau lampiran")).toHaveCount(0);
       await expect(page.getByAltText("Gambar yang dikirim")).toBeVisible();

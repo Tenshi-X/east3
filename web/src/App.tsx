@@ -44,7 +44,7 @@ type ScreenConfig = {
 const SCREENS: Record<string, ScreenConfig> = {
   "/": { title: "Hari ini", icon: "home", label: "Beranda" },
   "/calendar": { title: "Kalender", icon: "calendar_month", label: "Kalender" },
-  "/ai": { title: "Atlas AI", icon: "auto_awesome", label: "AI" },
+  "/ai": { title: "Sela AI", icon: "auto_awesome", label: "AI" },
   "/finance": {
     title: "Keuangan",
     icon: "account_balance_wallet",
@@ -209,11 +209,11 @@ export default function App() {
     );
   const config = SCREENS[loc.pathname];
   if (!config) return <Navigate to="/" replace />;
-  const initial = String(user?.display_name || user?.email || "A")
+  const initial = String(user?.display_name || user?.email || "S")
     .slice(0, 1)
     .toUpperCase();
   const pages: Record<string, React.ReactNode> = {
-    "/": <Dashboard user={user} />,
+    "/": <Dashboard />,
     "/calendar": <Calendar />,
     "/ai": <AICopilot active={loc.pathname === "/ai"} />,
     "/finance": <Finance />,
@@ -245,8 +245,9 @@ export default function App() {
           Langsung ke konten
         </a>
         <header className="app-bar" data-home={loc.pathname === "/"}>
-          <Link to="/" className="app-brand" aria-label="Atlas, beranda">
-            <span className="atlas-monogram" aria-hidden="true">A</span>Atlas
+          <Link to="/" className="app-brand" aria-label="Sela, beranda">
+            <img className="sela-mark" src="/icons/icon.svg" width="32" height="32" alt="" />
+            Sela
           </Link>
           {config.parent && (
             <IconButton
@@ -256,10 +257,14 @@ export default function App() {
             />
           )}
           <div className="bar-copy">
-            {loc.pathname === "/" && (
-              <span className="atlas-monogram" aria-hidden="true">A</span>
+            {!config.parent && (
+              <img className="sela-mark" src="/icons/icon.svg" width="32" height="32" alt="" />
             )}
-            <h1>{loc.pathname === "/" ? "Atlas" : config.title}</h1>
+            {loc.pathname === "/" ? (
+              <span className="bar-brand">Sela</span>
+            ) : (
+              <h1>{config.title}</h1>
+            )}
           </div>
           {loc.pathname !== "/capture" && (
             <Link

@@ -8,17 +8,17 @@ rawTest(
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/login");
     await expect(
-      page.getByRole("heading", { name: "Atlas", exact: true }),
+      page.getByRole("heading", { name: "Sela", exact: true }),
     ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
     await expect(page.locator(".app-frame")).toHaveCSS(
       "background-color",
-      "rgb(33, 26, 23)",
+      "rgb(21, 30, 25)",
     );
     await expect(page.getByLabel("Email", { exact: true })).toHaveCSS(
       "background-color",
-      "rgb(42, 33, 29)",
+      "rgb(32, 44, 36)",
     );
     await page.screenshot({ path: "test-results/preview-dark-login.png" });
   },
@@ -40,7 +40,7 @@ test("appearance persists through navigation, reload, system changes and logout"
   await expect(root).toHaveAttribute("data-theme", "light");
   await expect(page.locator("meta[name=theme-color]")).toHaveAttribute(
     "content",
-    "#faf6ee",
+    "#f4f0e6",
   );
   await page.reload();
   await expect(
@@ -63,10 +63,10 @@ test("appearance persists through navigation, reload, system changes and logout"
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
     page.locator(".modal-surface").filter({ visible: true }),
-  ).toHaveCSS("background-color", "rgb(42, 33, 29)");
+  ).toHaveCSS("background-color", "rgb(32, 44, 36)");
   await expect(page.getByLabel("Judul acara", { exact: true })).toHaveCSS(
     "color",
-    "rgb(255, 243, 231)",
+    "rgb(244, 243, 231)",
   );
   await page.goto("/profile");
   await page.getByRole("button", { name: "Keluar dari akun" }).click();

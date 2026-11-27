@@ -71,13 +71,13 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose web/android/app/build/outputs/apk/debug/app-debug.apk
           mkdir -p apk-output
-          cp web/android/app/build/outputs/apk/debug/app-debug.apk apk-output/Atlas-1.0.3-debug.apk
-          sha256sum apk-output/Atlas-1.0.3-debug.apk > apk-output/SHA256SUMS.txt
+          cp web/android/app/build/outputs/apk/debug/app-debug.apk apk-output/Sela-debug.apk
+          sha256sum apk-output/Sela-debug.apk > apk-output/SHA256SUMS.txt
       - name: Upload installable APK
         id: apk
         uses: actions/upload-artifact@v6
         with:
-          name: Atlas-Android-APK
+          name: Sela-Android-APK
           path: apk-output/
           if-no-files-found: error
           retention-days: 14

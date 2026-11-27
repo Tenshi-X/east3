@@ -32,7 +32,11 @@ import schedule from "@material-symbols/svg-400/outlined/schedule.svg?raw";
 import savings from "@material-symbols/svg-400/outlined/savings.svg?raw";
 import dark_mode from "@material-symbols/svg-400/outlined/dark_mode.svg?raw";
 import light_mode from "@material-symbols/svg-400/outlined/light_mode.svg?raw";
+import south_west from "@material-symbols/svg-400/outlined/south_west.svg?raw";
+import north_east from "@material-symbols/svg-400/outlined/north_east.svg?raw";
 export const icons = {
+  south_west,
+  north_east,
   home,
   calendar_month,
   auto_awesome,

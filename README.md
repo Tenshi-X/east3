@@ -1,6 +1,6 @@
-# Atlas — Personal AI Secretary (PWA)
+# Sela — Personal AI Secretary (PWA)
 
-Atlas adalah Progressive Web App dari east3: asisten AI pribadi mobile-first yang dapat diinstal (Add to Home Screen) di Android, menggunakan backend Express + Neon PostgreSQL, dan di-deploy sebagai satu project Vercel dengan dua services.
+Sela adalah Progressive Web App dari east3: asisten AI pribadi mobile-first yang dapat diinstal (Add to Home Screen) di Android, menggunakan backend Express + Neon PostgreSQL, dan di-deploy sebagai satu project Vercel dengan dua services.
 
 > Dokumentasi di bawah bagian ini adalah catatan teknis lama untuk east3 (Expo native + API). Berikut adalah ringkasan arsitektur baru.
 
@@ -8,7 +8,7 @@ Atlas adalah Progressive Web App dari east3: asisten AI pribadi mobile-first yan
 
 ```
 ┌──────────────────┐      ┌───────────────────────────┐      ┌─────────────┐
-│  Atlas PWA       │─────▶│  Server API (Vercel)       │─────▶│  Neon DB    │
+│  Sela PWA       │─────▶│  Server API (Vercel)       │─────▶│  Neon DB    │
 │  (web/, Vite)    │      │  /api/auth, /api/data,    │      │  (Postgres) │
 │  installable     │      │  /api/ai-proxy (server)   │      │  + pgvector │
 └──────────────────┘      └───────────────────────────┘      └─────────────┘
@@ -23,7 +23,7 @@ met **fallback automatis**: jika satu model free rate-limited (429) / exhausted 
 als pemanggil akhir `openrouter/free` (auto-router).
 
 ## Fitur PWA (sesuai PRD)
-- **Manifest**: `web/public/manifest.webmanifest` — Atlas, `standalone`, portrait, theme dan background `#f8f9fd`.
+- **Manifest**: `web/public/manifest.webmanifest` — Sela, `standalone`, portrait, theme dan background `#151e19`.
 - **Ikon**: `web/public/icons/icon.svg` (SVG tunggal, dipakai untuk `any` & `maskable`).
 - **Service Worker**: `web/public/sw.js` — cache app-shell; **tidak** mengalik API `/api/*`.
 - **Splash / install**: Chrome Android otomatis memakai icon + nama + `theme_color` dari manifest.
@@ -47,11 +47,11 @@ Panduan fitur shift, pencatatan kesehatan lewat chat, workout fleksibel, rencana
 
 - Buka **Ruang Saya → Kebiasaan** atau **Kesehatan → Pengingat minum air**, lalu aktifkan dan izinkan notifikasi. Mode awal **Otomatis mengikuti shift & waktu tidur** memakai jadwal shift serta jam bangun, jam tidur, target tidur, perjalanan, dan handover pada profil Kesehatan. Interval awal 120 menit dapat diubah menjadi 30/60/90/120/180 menit. Angka ini adalah interval pengingat, bukan ketentuan medis.
 - Mode otomatis memakai perhitungan tidur yang sama dengan rencana harian: mencakup bangun lebih awal sebelum shift pagi, tidur singkat sebelum shift malam pertama, dan tidur pemulihan setelah shift malam/gabungan. Pengingat tetap aktif saat bekerja malam dan berhenti selama tidur. Bila shift belum diisi, jam tidur profil menjadi acuan. Interval dihitung dari awal setiap rentang terjaga, tanpa mengulang hitungan pada tengah malam.
-- Jadwal otomatis disimpan di perangkat untuk **45 hari**, mengikuti zona waktu profil. Pengaturan shift/profil yang disimpan saat Atlas terbuka langsung memperbarui jadwal; aplikasi juga menyinkronkan ketika dibuka kembali, koneksi pulih, dan setiap 30 menit selama terlihat. Tanpa koneksi, jadwal terakhir yang masih berlaku dipakai. Setelah habis, pengingat otomatis berhenti sampai sinkronisasi berhasil; aplikasi tidak beralih diam-diam ke jam siang. Perubahan dari perangkat lain baru diterima saat Atlas dibuka dan online. Backend terbaru harus dideploy bersama frontend/APK; tidak perlu migrasi database baru. API `life/hydration_schedule` hanya membaca profil dan shift akun yang login, tanpa panggilan AI.
+- Jadwal otomatis disimpan di perangkat untuk **45 hari**, mengikuti zona waktu profil. Pengaturan shift/profil yang disimpan saat Sela terbuka langsung memperbarui jadwal; aplikasi juga menyinkronkan ketika dibuka kembali, koneksi pulih, dan setiap 30 menit selama terlihat. Tanpa koneksi, jadwal terakhir yang masih berlaku dipakai. Setelah habis, pengingat otomatis berhenti sampai sinkronisasi berhasil; aplikasi tidak beralih diam-diam ke jam siang. Perubahan dari perangkat lain baru diterima saat Sela dibuka dan online. Backend terbaru harus dideploy bersama frontend/APK; tidak perlu migrasi database baru. API `life/hydration_schedule` hanya membaca profil dan shift akun yang login, tanpa panggilan AI.
 - Pilih **Atur jam secara manual** bila ingin menentukan sendiri jam aktif, termasuk rentang melewati tengah malam. Nilai awal manual adalah 08.00 sampai sebelum 22.00. Jadwal pengingat minum terpisah dari pengingat aktivitas rencana harian.
-- APK memakai alarm lokal Android, sehingga pengingat berulang tanpa internet dan ketika WebView/aplikasi ditutup. Satu alarm berikutnya disimpan di sistem; penerima native menjadwalkan ulang setelah pengiriman, reboot, pembaruan APK, atau perubahan jam/timezone. Pengingat yang terlambat tidak ditampilkan di luar jam aktif. Alarm tidak memakai izin alarm presisi; Android dapat menunda pengiriman ketika menghemat baterai. Force stop atau mematikan izin notifikasi dapat menghentikan pengingat sampai Atlas dibuka lagi.
+- APK memakai alarm lokal Android, sehingga pengingat berulang tanpa internet dan ketika WebView/aplikasi ditutup. Satu alarm berikutnya disimpan di sistem; penerima native menjadwalkan ulang setelah pengiriman, reboot, pembaruan APK, atau perubahan jam/timezone. Pengingat yang terlambat tidak ditampilkan di luar jam aktif. Alarm tidak memakai izin alarm presisi; Android dapat menunda pengiriman ketika menghemat baterai. Force stop atau mematikan izin notifikasi dapat menghentikan pengingat sampai Sela dibuka lagi.
 - Pengaturan tersimpan per akun di perangkat ini. Logout membatalkan alarm aktif; masuk lagi memulihkan pengaturan akun tersebut jika izin masih tersedia. Ketuk notifikasi untuk membuka Kebiasaan dan mencatat air secara manual. Pengingat tidak mengubah jumlah air yang tercatat atau menentukan target cairan.
-- Tombol **Tes notifikasi minum** memeriksa izin dan mengirim contoh notifikasi. PWA/browser hanya mendukung pengingat ketika halaman Atlas terlihat; notifikasi latar belakang disediakan oleh APK.
+- Tombol **Tes notifikasi minum** memeriksa izin dan mengirim contoh notifikasi. PWA/browser hanya mendukung pengingat ketika halaman Sela terlihat; notifikasi latar belakang disediakan oleh APK.
 - Validasi tambahan: `node --test tests/hydration.test.cjs`, `npm run test:e2e --prefix web -- hydration.spec.ts`, dan `testDebugUnitTest lintDebug` Android. Pengiriman pada HP fisik, mode hemat baterai, dan setelah reboot perlu diperiksa dengan APK terbaru.
 
 ## Performa request
@@ -188,7 +188,7 @@ cd web/android
 
 Hasil: `web/android/app/build/outputs/apk/debug/app-debug.apk`, versi **1.1.0** (`versionCode 6`). Pasang APK hasil build terbaru; APK lama tidak memuat perbaikan ini.
 
-GitHub Actions **Android APK** membangun APK debug dari `main`, memeriksa unit test/lint Android dan tanda tangan APK, lalu menyediakan artifact `Atlas-Android-APK`. Build juga dapat dimulai dari tab Actions melalui **Run workflow**. Status commit **Android APK** menautkan proses build dan hasil unduh. Sertifikat debug disimpan pada cache Actions agar build pengujian berikutnya memakai kunci yang sama; sertifikat dari build lokal lama mungkin berbeda.
+GitHub Actions **Android APK** membangun APK debug dari `main`, memeriksa unit test/lint Android dan tanda tangan APK, lalu menyediakan artifact `Sela-Android-APK`. Build juga dapat dimulai dari tab Actions melalui **Run workflow**. Status commit **Android APK** menautkan proses build dan hasil unduh. Sertifikat debug disimpan pada cache Actions agar build pengujian berikutnya memakai kunci yang sama; sertifikat dari build lokal lama mungkin berbeda.
 
 Deploy backend dan frontend terbaru ke Vercel sebelum memakai APK: perbaikan akses antar-akun, penyimpanan chat, lampiran gambar, dan pagination membutuhkan backend terbaru. Pengujian lokal memakai database dan provider AI tiruan; pengujian HP serta koneksi produksi tetap diperlukan. Untuk pembaruan kantong dan template kebiasaan, jalankan migrasi berikut terlebih dahulu.
 

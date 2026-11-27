@@ -6,7 +6,6 @@ import {
   changed,
   EmptyState,
   ErrorState,
-  Fab,
   Field,
   Form,
   Icon,
@@ -300,7 +299,10 @@ export default function Finance() {
       <div className="screen-scroll">
         <div className="content-width finance-page">
           <ErrorState message={error} onRetry={() => void load()} />
-          <section className="card finance-summary">
+          <section
+            className="card finance-summary"
+            aria-label="Ringkasan keuangan"
+          >
             <div className="finance-summary-header">
               <div>
                 <h2>Sisa bulan ini</h2>
@@ -319,58 +321,72 @@ export default function Finance() {
             </div>
             <div className="summary-grid">
               <div>
-                <p className="meta">Pemasukan</p>
+                <p className="finance-flow-label">
+                  <Icon name="south_west" /> Pemasukan
+                </p>
                 <p className="number green">{rupiah(income)}</p>
               </div>
               <div>
-                <p className="meta">Pengeluaran</p>
+                <p className="finance-flow-label">
+                  <Icon name="north_east" /> Pengeluaran
+                </p>
                 <p className="number red">{rupiah(expense)}</p>
               </div>
             </div>
-            <details className="chart-disclosure">
-              <summary>Arus kas 7 hari</summary>
-              <div
-                className="chart"
-                role="img"
-                aria-label="Grafik pemasukan dan pengeluaran tujuh hari terakhir periode ini"
-              >
-                {chart.map((d) => (
-                  <div
-                    className="chart-day"
-                    key={d.day}
-                    title={`${d.day}: pemasukan ${rupiah(d.income)}, pengeluaran ${rupiah(d.expense)}`}
-                  >
-                    <div
-                      className="chart-bar income"
-                      style={{ height: `${(d.income / max) * 100}%` }}
-                    />
-                    <div
-                      className="chart-bar"
-                      style={{ height: `${(d.expense / max) * 100}%` }}
-                    />
-                    <small>{new Date(`${d.day}T12:00:00`).getDate()}</small>
-                  </div>
-                ))}
-              </div>
-              <div className="chart-legend">
-                <span className="green">■ Pemasukan</span>
-                <span>■ Pengeluaran</span>
-              </div>
-              <table className="sr-only">
-                <caption>Arus kas harian</caption>
-                <tbody>
-                  {chart.map((d) => (
-                    <tr key={d.day}>
-                      <th>{d.day}</th>
-                      <td>{rupiah(d.income)}</td>
-                      <td>{rupiah(d.expense)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
           </section>
-          <div className="section">
+          <div className="finance-create">
+            <Button onClick={openNew}>
+              <Icon name="add" />
+              {tab === "budgets"
+                ? "Anggaran baru"
+                : tab === "wallets"
+                  ? "Kantong baru"
+                  : "Transaksi baru"}
+            </Button>
+          </div>
+          <details className="card chart-disclosure">
+            <summary>Arus kas 7 hari</summary>
+            <div
+              className="chart"
+              role="img"
+              aria-label="Grafik pemasukan dan pengeluaran tujuh hari terakhir periode ini"
+            >
+              {chart.map((d) => (
+                <div
+                  className="chart-day"
+                  key={d.day}
+                  title={`${d.day}: pemasukan ${rupiah(d.income)}, pengeluaran ${rupiah(d.expense)}`}
+                >
+                  <div
+                    className="chart-bar income"
+                    style={{ height: `${(d.income / max) * 100}%` }}
+                  />
+                  <div
+                    className="chart-bar"
+                    style={{ height: `${(d.expense / max) * 100}%` }}
+                  />
+                  <small>{new Date(`${d.day}T12:00:00`).getDate()}</small>
+                </div>
+              ))}
+            </div>
+            <div className="chart-legend">
+              <span className="green">Pemasukan</span>
+              <span>Pengeluaran</span>
+            </div>
+            <table className="sr-only">
+              <caption>Arus kas harian</caption>
+              <tbody>
+                {chart.map((d) => (
+                  <tr key={d.day}>
+                    <th>{d.day}</th>
+                    <td>{rupiah(d.income)}</td>
+                    <td>{rupiah(d.expense)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          <div className="section finance-tabs">
             <Segments
               label="Bagian keuangan"
               value={tab}
@@ -401,8 +417,8 @@ export default function Finance() {
           {loading ? (
             <LoadingState />
           ) : tab === "wallets" ? (
-            <div className="stack">
-              <div className="card tonal-card">
+            <div className="finance-wallets">
+              <div className="card tonal-card wallet-total">
                 <p className="eyebrow">Total saldo kantong</p>
                 <p className="number">
                   {rupiah(
@@ -572,16 +588,6 @@ export default function Finance() {
           )}
         </div>
       </div>
-      <Fab
-        label={
-          tab === "budgets"
-            ? "Anggaran baru"
-            : tab === "wallets"
-              ? "Kantong baru"
-              : "Transaksi baru"
-        }
-        onClick={openNew}
-      />
       <Modal
         open={panel.open}
         title={
@@ -684,7 +690,7 @@ export default function Finance() {
               </Field>
               <Field
                 label="Saldo awal (Rp)"
-                hint="Saldo sebelum transaksi yang dicatat di Atlas. Tidak dihitung sebagai pemasukan bulanan."
+                hint="Saldo sebelum transaksi yang dicatat di Sela. Tidak dihitung sebagai pemasukan bulanan."
               >
                 <input
                   type="number"
