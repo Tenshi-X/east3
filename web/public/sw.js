@@ -3,7 +3,7 @@
    network-only for /api/* (never cache user/API data aggressively).
    Version bump invalidates previous caches on deploy.
 */
-const CACHE_NAME = 'atlas-shell-v4';
+const CACHE_NAME = 'atlas-shell-v5';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -15,7 +15,7 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
   );
   self.skipWaiting();
 });

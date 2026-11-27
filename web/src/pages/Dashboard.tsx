@@ -1,11 +1,24 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import HabitProgress from "../HabitProgress";
-import LifePanel from "../LifePanel";
+import { LifePanelContent, useLife } from "../LifePanel";
 import PersonalDay from "../PersonalDay";
 import CardCarousel from "../CardCarousel";
 import { useLocalDay } from "../useLocalDay";
-import { habitDone, habitStep, habitTarget } from "../habits";
+import {
+  habitDone,
+  habitProgressText,
+  habitStep,
+  habitStepText,
+  habitTarget,
+  isWater,
+} from "../habits";
+import {
+  clockInZone,
+  dayAdd,
+  localDay,
+  SHIFT_TYPES,
+} from "../../../shared/life";
 import {
   api,
   invalidateData,
@@ -19,7 +32,6 @@ import {
   changed,
   EmptyState,
   ErrorState,
-  Fab,
   Field,
   Form,
   Icon,
@@ -37,6 +49,16 @@ import {
 
 type Resource = { data: any[]; error: string; loading: boolean };
 const empty = (): Resource => ({ data: [], error: "", loading: true });
+const dateLabel = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+const weekday = new Intl.DateTimeFormat("id-ID", {
+  weekday: "short",
+  timeZone: "UTC",
+});
 const quick: { title: string; to: string; icon: IconName }[] = [
   { title: "Tugas baru", to: "/?new=task", icon: "checklist" },
   { title: "Acara baru", to: "/calendar?new=1", icon: "event" },
@@ -72,6 +94,32 @@ export default function Dashboard({ user }: { user: any }) {
   const [pending, setPending] = useState<string[]>([]);
   const [briefBusy, setBriefBusy] = useState(false);
   const today = useLocalDay();
+  const life = useLife("/");
+  const scheduleDay = life.data?.date ?? today;
+  const date = new Date(`${scheduleDay}T12:00:00Z`);
+  const monday = dayAdd(scheduleDay, -((date.getUTCDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, index) => dayAdd(monday, index));
+  const weekStrip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const strip = weekStrip.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (
+      strip &&
+      active &&
+      active.offsetLeft + active.offsetWidth > strip.clientWidth
+    ) {
+      strip.scrollLeft =
+        active.offsetLeft + active.offsetWidth - strip.clientWidth;
+    }
+  }, [scheduleDay]);
+  const shift =
+    life.data?.shifts.find(
+      (item: any) =>
+        item.start_time &&
+        Date.parse(item.start_time) <= Date.now() &&
+        Date.parse(item.end_time) > Date.now(),
+    ) ?? life.data?.shifts.find((item: any) => item.date === scheduleDay);
+  const shiftLabel = SHIFT_TYPES[shift?.code]?.label;
   const load = useCallback(async () => {
     try {
       const result = await api.dashboard(today);
@@ -213,6 +261,8 @@ export default function Dashboard({ user }: { user: any }) {
     !data.habits.error &&
     !data.logs.loading &&
     !data.logs.error;
+  const water = habitsReady ? habits.find(isWater) : undefined;
+  const waterValue = water ? Number(habitLog(water.id)?.value ?? 0) : 0;
   const eventsReady = !data.events.loading && !data.events.error;
   const income = data.tx.data
     .filter((t) => t.type === "income")
@@ -221,7 +271,7 @@ export default function Dashboard({ user }: { user: any }) {
     .filter((t) => t.type === "expense")
     .reduce((s, t) => s + Number(t.amount), 0);
   const plan = data.plans.data.find((p) =>
-    (p.day_of_week || []).includes(new Date().getDay()),
+    (p.day_of_week || []).includes(date.getUTCDay()),
   );
   const genBrief = async () => {
     if (briefBusy) return;
@@ -240,8 +290,298 @@ export default function Dashboard({ user }: { user: any }) {
   };
   return (
     <>
-      <div className="screen-scroll">
+      <div className="screen-scroll editorial-scroll">
         <div className="content-width dashboard-page">
+          <header className="editorial-heading">
+            <div>
+              <time dateTime={scheduleDay}>{dateLabel.format(date)}</time>
+              <h2>Hari ini</h2>
+            </div>
+            <IconButton
+              icon="add"
+              label="Tambah"
+              className="editorial-add"
+              onClick={() => setQuickOpen(true)}
+            />
+          </header>
+          <nav
+            ref={weekStrip}
+            className="editorial-week"
+            aria-label="Tanggal minggu ini"
+          >
+            {week.map((day) => {
+              const dayDate = new Date(`${day}T12:00:00Z`);
+              return (
+                <Link
+                  key={day}
+                  to={`/calendar?date=${day}`}
+                  aria-label={dateLabel.format(dayDate)}
+                  aria-current={day === scheduleDay ? "date" : undefined}
+                >
+                  <span>{weekday.format(dayDate)}</span>
+                  <strong>{dayDate.getUTCDate()}</strong>
+                </Link>
+              );
+            })}
+          </nav>
+          <section className="editorial-shift" aria-label="Jadwal kerja">
+            <div className="editorial-shift-copy">
+              <p>
+                <Icon name="schedule" /> Jadwal kerja
+              </p>
+              {life.loading ? (
+                <p role="status">Memuat jadwal…</p>
+              ) : life.error ? (
+                <p>Jadwal belum dapat dimuat.</p>
+              ) : (
+                <>
+                  <h2>
+                    {shift?.code === "L"
+                      ? "Hari libur"
+                      : shiftLabel
+                        ? `Shift ${shiftLabel.toLowerCase()}`
+                        : "Belum ada shift"}
+                  </h2>
+                  {shift?.start_time && shift.end_time && life.data && (
+                    <p>
+                      {clockInZone(shift.start_time, life.data.timezone)}–
+                      {clockInZone(shift.end_time, life.data.timezone)}
+                      {localDay(shift.end_time, life.data.timezone) >
+                      localDay(shift.start_time, life.data.timezone)
+                        ? " (+1 hari)"
+                        : ""}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+            <Link
+              className="editorial-shift-link"
+              to="/plan"
+              aria-label="Buka rencana hari ini"
+            >
+              <Icon name="chevron_right" />
+            </Link>
+          </section>
+          <div className="editorial-activity">
+            <CardCarousel title="Aktivitas hari ini" icon="calendar_month">
+              <div className="editorial-first-slide">
+                <Section
+                  title="Agenda hari ini"
+                  action={
+                    <Button
+                      variant="text"
+                      onClick={() => nav(`/calendar?date=${scheduleDay}`)}
+                    >
+                      Kalender
+                    </Button>
+                  }
+                >
+                  {status("events")}
+                  {!data.events.loading &&
+                    !data.events.error &&
+                    (events.length ? (
+                      <div className="list editorial-timeline">
+                        {events.slice(0, 3).map((e) => (
+                          <button
+                            type="button"
+                            className="list-row"
+                            key={e.id}
+                            onClick={() => nav(`/calendar?date=${scheduleDay}`)}
+                          >
+                            <span className="event-time">
+                              <strong>{timeOf(e.start_time)}</strong>
+                              <small>{timeOf(e.end_time)}</small>
+                            </span>
+                            <span className="copy">
+                              <strong>{e.title}</strong>
+                              {e.description && (
+                                <p className="clamp-2">{e.description}</p>
+                              )}
+                            </span>
+                            <Icon name="chevron_right" />
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="muted">Belum ada agenda hari ini.</p>
+                    ))}
+                </Section>
+                <section className="editorial-routines" aria-label="Rutinitas">
+                  <div className="editorial-routine">
+                    <div className="editorial-routine-icons">
+                      <Icon name="water_drop" />
+                      {water && (
+                        <IconButton
+                          icon="add"
+                          label={`Tambah ${habitStepText(water)} air minum`}
+                          disabled={pending.includes(water.id)}
+                          onClick={() =>
+                            void mutate(water.id, () =>
+                              api.incrementHabit(
+                                water.id,
+                                today,
+                                habitStep(water),
+                              ),
+                            )
+                          }
+                        />
+                      )}
+                    </div>
+                    <Link to="/habits">
+                      <span>Minum air</span>
+                      <strong>
+                        {water
+                          ? habitProgressText(water, waterValue)
+                          : "Buka kebiasaan"}
+                      </strong>
+                    </Link>
+                    {water && (
+                      <progress
+                        aria-label="Progres minum air"
+                        value={Math.min(waterValue, habitTarget(water))}
+                        max={habitTarget(water)}
+                      />
+                    )}
+                  </div>
+                  <Link className="editorial-routine" to="/workout">
+                    <div className="editorial-routine-icons">
+                      <Icon name="fitness_center" />
+                      <Icon name="chevron_right" />
+                    </div>
+                    <span>Olahraga</span>
+                    <strong>{plan?.name || "Buka latihan"}</strong>
+                  </Link>
+                </section>
+              </div>
+              <Section
+                title="Prioritas"
+                action={
+                  tasks.length > 3 ? (
+                    <Button variant="text" onClick={() => setAllTasks(true)}>
+                      Lihat semua
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {status("tasks")}
+                {!data.tasks.loading &&
+                  !data.tasks.error &&
+                  (tasks.length ? (
+                    <div className="list">{tasks.slice(0, 3).map(taskRow)}</div>
+                  ) : (
+                    <EmptyState title="Apa yang ingin kamu selesaikan?">
+                      Tambahkan tugas lewat tombol Tambah.
+                    </EmptyState>
+                  ))}
+              </Section>
+              <Section
+                title="Kebiasaan hari ini"
+                action={
+                  <Button variant="text" onClick={() => nav("/habits")}>
+                    Buka
+                  </Button>
+                }
+              >
+                {status("habits")}
+                {status("logs")}
+                {!data.habits.loading &&
+                  !data.logs.loading &&
+                  !data.habits.error &&
+                  !data.logs.error &&
+                  (habits.length ? (
+                    <div className="card">
+                      <div className="row between">
+                        <span>
+                          {completed} dari {habits.length} selesai
+                        </span>
+                        <Icon name="check_circle" />
+                      </div>
+                      <div
+                        className="progress"
+                        role="progressbar"
+                        aria-label="Kebiasaan selesai"
+                        aria-valuemin={0}
+                        aria-valuemax={habits.length}
+                        aria-valuenow={completed}
+                      >
+                        <div
+                          style={{
+                            width: `${(completed / habits.length) * 100}%`,
+                          }}
+                        />
+                      </div>
+                      <div style={{ marginTop: 12 }}>
+                        {habits.slice(0, 3).map((h) => {
+                          const log = habitLog(h.id);
+                          const done = habitDone(h, log);
+                          return (
+                            <div className="habit-item" key={h.id}>
+                              <div className="list-row">
+                                <IconButton
+                                  icon={
+                                    done
+                                      ? "check_circle"
+                                      : "radio_button_unchecked"
+                                  }
+                                  label={`${done ? "Batalkan check-in" : "Check-in"} ${h.name}`}
+                                  disabled={pending.includes(h.id)}
+                                  aria-pressed={done}
+                                  onClick={() =>
+                                    void mutate(h.id, () => {
+                                      const date = todayStr();
+                                      const complete = !habitDone(
+                                        h,
+                                        logs.find(
+                                          (l) =>
+                                            l.habit_id === h.id &&
+                                            localDate(l.date) === date,
+                                        ),
+                                      );
+                                      return api.upsert(
+                                        "habit_logs",
+                                        {
+                                          habit_id: h.id,
+                                          date,
+                                          value: complete ? habitTarget(h) : 0,
+                                          is_completed: complete,
+                                        },
+                                        "habit_id,date",
+                                      );
+                                    })
+                                  }
+                                />
+                                <span className="copy">{h.name}</span>
+                              </div>
+                              <HabitProgress
+                                habit={h}
+                                value={Number(log?.value || 0)}
+                                pending={pending.includes(h.id)}
+                                onIncrement={(direction) =>
+                                  void mutate(h.id, () =>
+                                    api.incrementHabit(
+                                      h.id,
+                                      todayStr(),
+                                      Math.round(
+                                        habitStep(h) * direction * 100,
+                                      ) / 100,
+                                    ),
+                                  )
+                                }
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <EmptyState title="Mulai dari kebiasaan kecil">
+                      Kelola kebiasaanmu di Ruang Saya.
+                    </EmptyState>
+                  ))}
+              </Section>
+            </CardCarousel>
+          </div>
           <section className="day-overview" aria-labelledby="day-heading">
             <div className="day-overview-main">
               <div className="day-copy">
@@ -304,175 +644,8 @@ export default function Dashboard({ user }: { user: any }) {
               </Link>
             </div>
           </section>
-          <LifePanel />
+          <LifePanelContent life={life} />
           <PersonalDay />
-          <CardCarousel title="Aktivitas hari ini" icon="calendar_month">
-            <Section
-              title="Agenda hari ini"
-              action={
-                <Button variant="text" onClick={() => nav("/calendar")}>
-                  Lihat semua
-                </Button>
-              }
-            >
-              {status("events")}
-              {!data.events.loading &&
-                !data.events.error &&
-                (events.length ? (
-                  <div className="list">
-                    {events.slice(0, 3).map((e) => (
-                      <button
-                        type="button"
-                        className="list-row"
-                        key={e.id}
-                        onClick={() => nav("/calendar")}
-                      >
-                        <span className="event-time">
-                          <strong>{timeOf(e.start_time)}</strong>
-                          <small>{timeOf(e.end_time)}</small>
-                        </span>
-                        <span className="copy">
-                          <strong>{e.title}</strong>
-                          {e.description && (
-                            <p className="clamp-2">{e.description}</p>
-                          )}
-                        </span>
-                        <Icon name="chevron_right" />
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState title="Ada ruang untuk dirimu" icon="event">
-                    Belum ada agenda hari ini.
-                  </EmptyState>
-                ))}
-            </Section>
-            <Section
-              title="Prioritas"
-              action={
-                tasks.length > 3 ? (
-                  <Button variant="text" onClick={() => setAllTasks(true)}>
-                    Lihat semua
-                  </Button>
-                ) : undefined
-              }
-            >
-              {status("tasks")}
-              {!data.tasks.loading &&
-                !data.tasks.error &&
-                (tasks.length ? (
-                  <div className="list">{tasks.slice(0, 3).map(taskRow)}</div>
-                ) : (
-                  <EmptyState title="Apa yang ingin kamu selesaikan?">
-                    Tambahkan tugas lewat tombol Tambah.
-                  </EmptyState>
-                ))}
-            </Section>
-            <Section
-              title="Kebiasaan hari ini"
-              action={
-                <Button variant="text" onClick={() => nav("/habits")}>
-                  Buka
-                </Button>
-              }
-            >
-              {status("habits")}
-              {status("logs")}
-              {!data.habits.loading &&
-                !data.logs.loading &&
-                !data.habits.error &&
-                !data.logs.error &&
-                (habits.length ? (
-                  <div className="card">
-                    <div className="row between">
-                      <span>
-                        {completed} dari {habits.length} selesai
-                      </span>
-                      <Icon name="check_circle" />
-                    </div>
-                    <div
-                      className="progress"
-                      role="progressbar"
-                      aria-label="Kebiasaan selesai"
-                      aria-valuemin={0}
-                      aria-valuemax={habits.length}
-                      aria-valuenow={completed}
-                    >
-                      <div
-                        style={{
-                          width: `${(completed / habits.length) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <div style={{ marginTop: 12 }}>
-                      {habits.slice(0, 3).map((h) => {
-                        const log = habitLog(h.id);
-                        const done = habitDone(h, log);
-                        return (
-                          <div className="habit-item" key={h.id}>
-                            <div className="list-row">
-                              <IconButton
-                                icon={
-                                  done
-                                    ? "check_circle"
-                                    : "radio_button_unchecked"
-                                }
-                                label={`${done ? "Batalkan check-in" : "Check-in"} ${h.name}`}
-                                disabled={pending.includes(h.id)}
-                                aria-pressed={done}
-                                onClick={() =>
-                                  void mutate(h.id, () => {
-                                    const date = todayStr();
-                                    const complete = !habitDone(
-                                      h,
-                                      logs.find(
-                                        (l) =>
-                                          l.habit_id === h.id &&
-                                          localDate(l.date) === date,
-                                      ),
-                                    );
-                                    return api.upsert(
-                                      "habit_logs",
-                                      {
-                                        habit_id: h.id,
-                                        date,
-                                        value: complete ? habitTarget(h) : 0,
-                                        is_completed: complete,
-                                      },
-                                      "habit_id,date",
-                                    );
-                                  })
-                                }
-                              />
-                              <span className="copy">{h.name}</span>
-                            </div>
-                            <HabitProgress
-                              habit={h}
-                              value={Number(log?.value || 0)}
-                              pending={pending.includes(h.id)}
-                              onIncrement={(direction) =>
-                                void mutate(h.id, () =>
-                                  api.incrementHabit(
-                                    h.id,
-                                    todayStr(),
-                                    Math.round(habitStep(h) * direction * 100) /
-                                      100,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <EmptyState title="Mulai dari kebiasaan kecil">
-                    Kelola kebiasaanmu di Ruang Saya.
-                  </EmptyState>
-                ))}
-            </Section>
-          </CardCarousel>
           <CardCarousel title="Ringkasan & program" icon="edit_note">
             <Section
               title="Ringkasan Atlas"
@@ -569,7 +742,6 @@ export default function Dashboard({ user }: { user: any }) {
           </CardCarousel>
         </div>
       </div>
-      <Fab label="Tambah" onClick={() => setQuickOpen(true)} />
       <Modal
         open={quickOpen}
         title="Tambahkan ke harimu"

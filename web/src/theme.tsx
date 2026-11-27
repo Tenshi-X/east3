@@ -37,7 +37,7 @@ function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", theme === "dark" ? "#101722" : "#f8f9fd");
+    ?.setAttribute("content", theme === "dark" ? "#211a17" : "#faf6ee");
 }
 
 // Apply the saved appearance before React renders the app shell.

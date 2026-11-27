@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, saveUser, setToken } from "../api";
-import { Button, ErrorState, Field, Icon, IconButton, messageOf } from "../ui";
+import { Button, ErrorState, Field, IconButton, messageOf } from "../ui";
 export default function Auth({ onAuthed }: { onAuthed: (u: any) => void }) {
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
@@ -9,13 +9,14 @@ export default function Auth({ onAuthed }: { onAuthed: (u: any) => void }) {
     [error, setError] = useState("");
   return (
     <main className="auth-scroll">
-      <div className="auth-card">
-        <div className="brand-mark">
-          <Icon name="auto_awesome" />
-        </div>
-        <h1>Atlas</h1>
-        <p className="muted">Ruang untuk harimu, dibantu AI.</p>
-        <h2 style={{ marginBottom: 24 }}>Selamat datang kembali</h2>
+      <div className="auth-card auth-editorial">
+        <header>
+          <span className="atlas-monogram" aria-hidden="true">
+            A
+          </span>
+          <h1>Atlas</h1>
+          <h2>Selamat datang kembali</h2>
+        </header>
         <form
           className="form"
           onSubmit={async (e) => {

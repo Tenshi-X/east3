@@ -200,8 +200,19 @@ export function PlanList({
   );
 }
 export default function LifePanel({ full = false }: { full?: boolean }) {
+  const life = useLife(full ? "/plan" : "/");
+  return <LifePanelContent life={life} full={full} />;
+}
+
+export function LifePanelContent({
+  life,
+  full = false,
+}: {
+  life: ReturnType<typeof useLife>;
+  full?: boolean;
+}) {
   const nav = useNavigate();
-  const { data, error, loading, load } = useLife(full ? "/plan" : "/");
+  const { data, error, loading, load } = life;
   if (loading) return <LoadingState />;
   if (error)
     return (

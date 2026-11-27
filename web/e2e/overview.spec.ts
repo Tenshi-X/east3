@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { shiftTimes } from "../../shared/life";
 
 for (const [width, theme] of [
   [320, "dark"],
@@ -150,4 +151,78 @@ test("keyboard use of offscreen cards keeps app navigation in view", async ({
   await expect(
     page.getByRole("navigation", { name: "Navigasi utama" }),
   ).toBeInViewport({ ratio: 1 });
+});
+
+test("editorial home shows the shift, logs water, and opens a selected calendar day", async ({
+  page,
+  mock,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-10-17T02:00:00Z"));
+  mock.tables.shift_assignments = [
+    {
+      id: "shift-today",
+      date: "2026-10-17",
+      code: "1",
+      ...shiftTimes("2026-10-17", "1", "Asia/Jakarta"),
+    },
+  ];
+  Object.assign(mock.tables.habits[0], {
+    target_value: 2000,
+    step_value: 250,
+    settings: { template: "water", glass_ml: 250 },
+  });
+  await page.goto("/");
+  const shift = page.getByRole("region", { name: "Jadwal kerja" });
+  await expect(shift).toContainText("Shift pagi");
+  await expect(shift.getByText(/06:00.*14:00/)).toBeVisible();
+  const routines = page.getByRole("region", { name: "Rutinitas" });
+  const water = routines.getByRole("progressbar", {
+    name: "Progres minum air",
+  });
+  await expect(water).toHaveAttribute("value", "0");
+  await routines
+    .getByRole("button", { name: "Tambah 1 gelas (250 ml) air minum" })
+    .click();
+  await expect(water).toHaveAttribute("value", "250");
+  await page.getByRole("link", { name: "Kalender", exact: true }).click();
+  await page.getByRole("link", { name: "Beranda", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Tanggal minggu ini" })
+    .getByRole("link", { name: "Jumat, 16 Oktober" })
+    .click();
+  await expect(page).toHaveURL(/\/calendar\?date=2026-10-16$/);
+  await expect(
+    page.getByRole("heading", { name: "Jumat, 16 Oktober" }),
+  ).toBeVisible();
+});
+
+test("quick capture returns to its source and child screens keep the main navigation", async ({
+  page,
+  mock,
+}) => {
+  await page.goto("/calendar?date=2026-10-16");
+  const tabs = page.getByRole("navigation", { name: "Navigasi utama" });
+  const calendar = tabs.getByRole("link", { name: "Kalender" });
+  await page.getByRole("link", { name: "Buka catat cepat" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Catat cepat", exact: true }),
+  ).toBeVisible();
+  await expect(calendar).toHaveAttribute("aria-current", "location");
+  await page.getByRole("button", { name: "Kembali", exact: true }).click();
+  await expect(page).toHaveURL(/calendar\?date=2026-10-16$/);
+  await tabs.getByRole("link", { name: "Ruang Saya" }).click();
+  await page
+    .getByRole("region", { name: "Rencana & jadwal" })
+    .getByRole("button", { name: /Jadwal shift/ })
+    .click();
+  await expect(tabs.getByRole("link", { name: "Ruang Saya" })).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+  await page.getByRole("button", { name: "Kembali", exact: true }).click();
+  await expect(page).toHaveURL(/\/space$/);
+  await tabs.getByRole("link", { name: "Beranda" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Hari ini", exact: true }),
+  ).toBeVisible();
 });

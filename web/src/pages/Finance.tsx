@@ -298,21 +298,25 @@ export default function Finance() {
   return (
     <>
       <div className="screen-scroll">
-        <div className="content-width">
-          <Field label="Periode">
-            <input
-              type="month"
-              required
-              value={month}
-              onChange={(e) => {
-                if (e.target.value) setMonth(e.target.value);
-              }}
-            />
-          </Field>
+        <div className="content-width finance-page">
           <ErrorState message={error} onRetry={() => void load()} />
-          <section className="section card tonal-card">
-            <p className="eyebrow">Sisa bulan ini</p>
-            <p className="number">{rupiah(income - expense)}</p>
+          <section className="card finance-summary">
+            <div className="finance-summary-header">
+              <div>
+                <h2>Sisa bulan ini</h2>
+                <p className="number">{rupiah(income - expense)}</p>
+              </div>
+              <Field label="Periode">
+                <input
+                  type="month"
+                  required
+                  value={month}
+                  onChange={(e) => {
+                    if (e.target.value) setMonth(e.target.value);
+                  }}
+                />
+              </Field>
+            </div>
             <div className="summary-grid">
               <div>
                 <p className="meta">Pemasukan</p>

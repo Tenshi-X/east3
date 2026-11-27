@@ -13,6 +13,7 @@ import check from "@material-symbols/svg-400/outlined/check.svg?raw";
 import check_circle from "@material-symbols/svg-400/outlined/check_circle.svg?raw";
 import radio_button_unchecked from "@material-symbols/svg-400/outlined/radio_button_unchecked.svg?raw";
 import fitness_center from "@material-symbols/svg-400/outlined/fitness_center.svg?raw";
+import water_drop from "@material-symbols/svg-400/outlined/water_drop.svg?raw";
 import edit_note from "@material-symbols/svg-400/outlined/edit_note.svg?raw";
 import checklist from "@material-symbols/svg-400/outlined/checklist.svg?raw";
 import logout from "@material-symbols/svg-400/outlined/logout.svg?raw";
@@ -47,6 +48,7 @@ export const icons = {
   check_circle,
   radio_button_unchecked,
   fitness_center,
+  water_drop,
   edit_note,
   checklist,
   logout,

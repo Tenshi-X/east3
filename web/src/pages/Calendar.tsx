@@ -1,11 +1,12 @@
-import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api, addDays, todayStr } from "../api";
 import {
   SHIFT_TYPES,
   overlapsDay,
   clockInZone,
   localDay,
+  validDay,
 } from "../../../shared/life";
 import {
   Button,
@@ -32,9 +33,12 @@ const COLORS = [
   { value: "#EF4444", label: "Merah" },
   { value: "#A855F7", label: "Ungu" },
 ];
-const DOW = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const DOW = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const weekdayIndex = (date: Date) => (date.getDay() + 6) % 7;
 export default function Calendar() {
   const nav = useNavigate();
+  const { search } = useLocation();
+  const requestedDate = new URLSearchParams(search).get("date");
   const panel = useCreatePanel("/calendar");
   const feedback = useFeedback();
   const [events, setEvents] = useState<any[]>([]);
@@ -45,7 +49,15 @@ export default function Calendar() {
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"day" | "week" | "month">("day");
-  const [selected, setSelected] = useState(todayStr());
+  const [selected, setSelected] = useState(() =>
+    validDay(requestedDate) ? requestedDate : todayStr(),
+  );
+  useEffect(() => {
+    if (validDay(requestedDate)) {
+      setSelected(requestedDate);
+      setView("day");
+    }
+  }, [requestedDate]);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(todayStr());
   const [start, setStart] = useState("09:00");
@@ -76,9 +88,9 @@ export default function Calendar() {
   }, []);
   usePageLoad("/calendar", load);
   const sel = new Date(`${selected}T12:00:00`);
-  const weekStart = addDays(selected, -sel.getDay());
+  const weekStart = addDays(selected, -weekdayIndex(sel));
   const gridStart = new Date(sel.getFullYear(), sel.getMonth(), 1);
-  gridStart.setDate(1 - gridStart.getDay());
+  gridStart.setDate(1 - weekdayIndex(gridStart));
   const days =
     view === "month"
       ? Array.from({ length: 42 }, (_, i) => addDays(todayStr(gridStart), i))
@@ -169,116 +181,123 @@ export default function Calendar() {
   return (
     <>
       <div className="screen-scroll">
-        <div className="content-width">
-          <Segments
-            label="Tampilan kalender"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "day", label: "Hari" },
-              { value: "week", label: "Minggu" },
-              { value: "month", label: "Bulan" },
-            ]}
-          />
-          <div className="calendar-toolbar">
-            <IconButton
-              icon="chevron_left"
-              label="Periode sebelumnya"
-              onClick={() => move(-1)}
+        <div className="content-width calendar-page">
+          <div className="calendar-sheet">
+            <Segments
+              label="Tampilan kalender"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "day", label: "Hari" },
+                { value: "week", label: "Minggu" },
+                { value: "month", label: "Bulan" },
+              ]}
             />
-            <h2>
-              {sel.toLocaleDateString("id-ID", {
-                month: "long",
-                year: "numeric",
-              })}
-            </h2>
-            <IconButton
-              icon="chevron_right"
-              label="Periode berikutnya"
-              onClick={() => move(1)}
-            />
-          </div>
-          {view === "month" && (
-            <div className="compact-date">
-              <Field label="Pilih tanggal">
-                <input
-                  type="date"
-                  value={selected}
-                  onChange={(e) => {
-                    if (e.target.value) setSelected(e.target.value);
-                  }}
-                />
-              </Field>
+            <div className="calendar-toolbar">
+              <IconButton
+                icon="chevron_left"
+                label="Periode sebelumnya"
+                onClick={() => move(-1)}
+              />
+              <h2>
+                {sel.toLocaleDateString("id-ID", {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </h2>
+              <IconButton
+                icon="chevron_right"
+                label="Periode berikutnya"
+                onClick={() => move(1)}
+              />
             </div>
-          )}
-          {view !== "month" && (
-            <div className="compact-week">
-              <div className="calendar-grid">
-                {Array.from({ length: 5 }, (_, i) =>
-                  addDays(selected, i - 2),
-                ).map((key) => (
-                  <div key={key}>
-                    <div className="calendar-dow">
-                      {DOW[new Date(`${key}T12:00:00`).getDay()]}
+            {view === "month" && (
+              <div className="compact-date">
+                <Field label="Pilih tanggal">
+                  <input
+                    type="date"
+                    value={selected}
+                    onChange={(e) => {
+                      if (e.target.value) setSelected(e.target.value);
+                    }}
+                  />
+                </Field>
+              </div>
+            )}
+            {view !== "month" && (
+              <div className="compact-week">
+                <div className="calendar-grid">
+                  {Array.from({ length: 5 }, (_, i) =>
+                    addDays(selected, i - 2),
+                  ).map((key) => (
+                    <div key={key}>
+                      <div className="calendar-dow">
+                      {DOW[weekdayIndex(new Date(`${key}T12:00:00`))]}
+                      </div>
+                      <button
+                        type="button"
+                        className="calendar-day"
+                        aria-label={new Date(
+                          `${key}T12:00:00`,
+                        ).toLocaleDateString("id-ID", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                        })}
+                        aria-pressed={key === selected}
+                        onClick={() => setSelected(key)}
+                      >
+                        {new Date(`${key}T12:00:00`).getDate()}
+                      </button>
                     </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="calendar-card">
+              <div className="calendar-grid">
+                {DOW.map((d) => (
+                  <span className="calendar-dow" key={d}>
+                    {d}
+                  </span>
+                ))}
+                {days.map((key) => {
+                  const d = new Date(`${key}T12:00:00`);
+                  return (
                     <button
                       type="button"
-                      className="calendar-day"
-                      aria-label={new Date(
-                        `${key}T12:00:00`,
-                      ).toLocaleDateString("id-ID", {
+                      key={key}
+                      aria-label={d.toLocaleDateString("id-ID", {
                         weekday: "long",
                         day: "numeric",
                         month: "long",
+                        year: "numeric",
                       })}
                       aria-pressed={key === selected}
+                      className={`calendar-day ${key === todayStr() ? "today" : ""} ${d.getMonth() !== sel.getMonth() ? "other" : ""}`}
                       onClick={() => setSelected(key)}
                     >
-                      {new Date(`${key}T12:00:00`).getDate()}
+                      {d.getDate()}
+                      {allEvents.some((e) => onDay(e, key)) && (
+                        <span className="event-dot" />
+                      )}
                     </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
-          )}
-          <div className="calendar-card">
-            <div className="calendar-grid">
-              {DOW.map((d) => (
-                <span className="calendar-dow" key={d}>
-                  {d}
-                </span>
-              ))}
-              {days.map((key) => {
-                const d = new Date(`${key}T12:00:00`);
-                return (
-                  <button
-                    type="button"
-                    key={key}
-                    aria-label={d.toLocaleDateString("id-ID", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })}
-                    aria-pressed={key === selected}
-                    className={`calendar-day ${key === todayStr() ? "today" : ""} ${d.getMonth() !== sel.getMonth() ? "other" : ""}`}
-                    onClick={() => setSelected(key)}
-                  >
-                    {d.getDate()}
-                    {allEvents.some((e) => onDay(e, key)) && (
-                      <span className="event-dot" />
-                    )}
-                  </button>
-                );
-              })}
+            <div className="calendar-actions">
+              <Button
+                variant="tonal"
+                onClick={() => nav("/shifts", { state: { from: "/calendar" } })}
+              >
+                Impor & kelola shift
+              </Button>
+              <Button variant="text" onClick={() => setSelected(todayStr())}>
+                Kembali ke hari ini
+              </Button>
             </div>
           </div>
-          <Button variant="tonal" onClick={() => nav("/shifts")}>
-            Impor & kelola shift
-          </Button>
-          <Button variant="text" onClick={() => setSelected(todayStr())}>
-            Kembali ke hari ini
-          </Button>
           <ErrorState message={error} onRetry={() => void load()} />
           <Section
             title={sel.toLocaleDateString("id-ID", {
@@ -290,7 +309,7 @@ export default function Calendar() {
             {loading ? (
               <LoadingState />
             ) : agenda.length ? (
-              <div className="list">
+              <div className="list calendar-agenda">
                 {agenda.map((e) => (
                   <div className="list-row" key={e.id}>
                     <span className="event-time">
@@ -312,7 +331,12 @@ export default function Calendar() {
                       )}
                     </div>
                     {e.isShift ? (
-                      <Button variant="text" onClick={() => nav("/shifts")}>
+                      <Button
+                        variant="text"
+                        onClick={() =>
+                          nav("/shifts", { state: { from: "/calendar" } })
+                        }
+                      >
                         Kelola
                       </Button>
                     ) : (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { App as NativeApp } from "@capacitor/app";
 import { Keyboard } from "@capacitor/keyboard";
@@ -63,6 +63,11 @@ const SCREENS: Record<string, ScreenConfig> = {
 };
 const TABS = Object.entries(SCREENS).filter(([, s]) => s.label);
 
+function tabFor(path: string) {
+  const screen = SCREENS[path];
+  return screen?.label ? path : screen?.parent;
+}
+
 export default function App() {
   const { theme, setPreference } = useTheme();
   const nav = useNavigate();
@@ -74,6 +79,18 @@ export default function App() {
   );
   const [keyboard, setKeyboard] = useState(false);
   const profileOrigin = useRef("/space");
+  const origin: unknown = loc.state?.from;
+  const originPath = typeof origin === "string" ? origin.split("?")[0] : "";
+  const from =
+    typeof origin === "string" &&
+    originPath !== loc.pathname &&
+    Object.prototype.hasOwnProperty.call(SCREENS, originPath)
+      ? origin
+      : null;
+  const currentPath = from ? originPath : loc.pathname;
+  const activeTab = tabFor(
+    currentPath === "/profile" ? profileOrigin.current : currentPath,
+  );
   const session = !!getToken();
   usePersonalReminders(session ? user?.id || null : null);
   const hydrationReminder = useHydrationReminders(
@@ -130,6 +147,10 @@ export default function App() {
       nav(loc.pathname, { replace: true });
       return;
     }
+    if (from) {
+      nav(-1);
+      return;
+    }
     const parent =
       loc.pathname === "/profile"
         ? profileOrigin.current
@@ -137,7 +158,7 @@ export default function App() {
     if (parent) nav(parent);
     else if (loc.pathname !== "/") nav("/");
     else if (Capacitor.isNativePlatform()) await NativeApp.minimizeApp();
-  }, [keyboard, loc.pathname, loc.search, nav]);
+  }, [from, keyboard, loc.pathname, loc.search, nav]);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let cancelled = false;
@@ -217,14 +238,16 @@ export default function App() {
     <PersonalLock userId={user.id} onLogout={logout}><FeedbackProvider>
       <Reminders userId={user.id} />
       {hydrationReminder}
-      <div className={`app-frame ${keyboard ? "keyboard-open" : ""}`}>
+      <div
+        className={`app-frame${keyboard ? " keyboard-open" : ""}`}
+      >
         <a className="skip-link" href="#main-content">
           Langsung ke konten
         </a>
-        <header className="app-bar">
-          <NavLink to="/" className="app-brand" aria-label="Atlas, beranda">
-            Atlas<span>Ruang untuk harimu</span>
-          </NavLink>
+        <header className="app-bar" data-home={loc.pathname === "/"}>
+          <Link to="/" className="app-brand" aria-label="Atlas, beranda">
+            <span className="atlas-monogram" aria-hidden="true">A</span>Atlas
+          </Link>
           {config.parent && (
             <IconButton
               icon="arrow_back"
@@ -233,17 +256,22 @@ export default function App() {
             />
           )}
           <div className="bar-copy">
-            <h1>{config.title}</h1>
             {loc.pathname === "/" && (
-              <small>
-                {new Date().toLocaleDateString("id-ID", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-              </small>
+              <span className="atlas-monogram" aria-hidden="true">A</span>
             )}
+            <h1>{loc.pathname === "/" ? "Atlas" : config.title}</h1>
           </div>
+          {loc.pathname !== "/capture" && (
+            <Link
+              to="/capture"
+              state={{ from: loc.pathname + loc.search }}
+              className="capture-link"
+              aria-label="Buka catat cepat"
+            >
+              <Icon name="edit_note" />
+              <span>Catat cepat</span>
+            </Link>
+          )}
           <IconButton
             icon={theme === "dark" ? "light_mode" : "dark_mode"}
             label={`Gunakan tema ${theme === "dark" ? "terang" : "gelap"}`}
@@ -278,22 +306,24 @@ export default function App() {
                 </div>
               ))}
           </main>
-          {!config.parent && !keyboard && (
+          {!keyboard && (
             <nav className="bottom-nav" aria-label="Navigasi utama">
               {TABS.map(([path, item]) => (
-                <NavLink
+                <Link
                   key={path}
-                  end={path === "/"}
                   to={path}
-                  className={({ isActive }) =>
-                    `nav-item ${isActive ? "active" : ""}`
+                  className={`nav-item${activeTab === path ? " active" : ""}`}
+                  aria-current={
+                    activeTab === path
+                      ? loc.pathname === path ? "page" : "location"
+                      : undefined
                   }
                 >
                   <span className="nav-indicator">
                     <Icon name={item.icon!} />
                   </span>
                   <span>{item.label}</span>
-                </NavLink>
+                </Link>
               ))}
             </nav>
           )}

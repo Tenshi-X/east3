@@ -40,11 +40,16 @@ test("navigation, previews, tab state and scroll persist", async ({
     page.getByRole("button", { name: "Bulan", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "Ruang Saya", exact: true }).click();
-  await page.getByRole("button", { name: /Kebiasaan Langkah/ }).click();
+  await page
+    .getByRole("region", { name: "Kesehatan & rutinitas" })
+    .getByRole("button", { name: /^Kebiasaan/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Kebiasaan", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("navigation")).not.toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Navigasi utama" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Kembali", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Ruang Saya", exact: true }),
