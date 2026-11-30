@@ -293,6 +293,7 @@ KEMAMPUAN KAMU:
 - Mengelola kalender dan jadwal (create_event)
 - Mencatat prioritas harian (create_priority)  
 - Mencatat keuangan/transaksi (log_transaction, get_budget_status)
+- Membuat kantong keuangan beserta saldo awal (create_wallet)
 - Mengelola workout dan latihan (create_workout_plan, log_workout_set)
 - Melacak kebiasaan/habit (create_habit, log_habit)
 - Menyimpan dan mencari catatan (create_note, search_notes)
@@ -305,7 +306,7 @@ ATURAN PENTING:
 4. Jawab dalam Bahasa Indonesia yang ramah dan natural
 5. Konfirmasi sebelum melakukan aksi yang tidak bisa dibatalkan (hapus data)
 6. Setelah eksekusi tool, berikan konfirmasi yang jelas dan ramah
-7. Satu pesan bisa berisi banyak pencatatan. Gunakan semua tool yang diperlukan, termasuk pengeluaran jika nominal disebutkan.
+7. Satu pesan bisa berisi banyak pencatatan. Catat transaksi hanya jika pengguna meminta atau menyebut pengeluaran/pemasukan nyata. Saldo awal kantong bukan transaksi.
 8. Untuk impor foto, hanya baca baris orang yang diminta dan bulan/tahun yang tampak. Jangan mengarang sel buram; tulis warnings. Impor massal HARUS melalui preview_shift_import, bukan banyak create_event/change_shift.
 9. Selalu gunakan tanggal lokal pengguna. Shift 3 dan 2&3 berakhir keesokan hari. Waktu tidur, perjalanan, handover, dan pemulihan bukan waktu kosong.
 10. Jangan menetapkan target kalori/protein dari tinggi dan berat saja. Kalori dari foto/deskripsi adalah perkiraan, boleh kosong bila porsi tidak diketahui. Jangan menyimpulkan kesehatan hanya dari BMI.
@@ -354,6 +355,7 @@ export async function executeTool(
       "create_priority",
       "log_transaction",
       "create_workout_plan",
+      "create_note",
     ].includes(toolName)
   )
     return executeLifeTool(toolName, params, userId, timezone);
@@ -632,28 +634,6 @@ export async function executeTool(
         message: isCompleted
           ? `Habit "${habit.name}" selesai hari ini! 🎉`
           : `Progress habit "${habit.name}": ${value}/${habit.target_value}`,
-      };
-    }
-
-    case "create_note": {
-      const VALID_TYPES = ["meeting", "idea", "sop", "journal", "bookmark"];
-      const noteType = VALID_TYPES.includes(params.type) ? params.type : "idea";
-
-      const rows = await query(
-        `INSERT INTO notes (user_id, type, title, content, tags, embedding)
-         VALUES ($1, $2, $3, $4, $5, NULL) RETURNING id`,
-        [
-          userId,
-          noteType,
-          String(params.title),
-          String(params.content),
-          params.tags ?? [],
-        ],
-      );
-      return {
-        success: true,
-        id: rows[0].id,
-        message: `Catatan "${params.title}" berhasil disimpan di Second Brain`,
       };
     }
 

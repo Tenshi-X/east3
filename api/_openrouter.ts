@@ -1,6 +1,11 @@
 // Shared transport for chat, vision and briefs. No paid fallback.
 const FREE_ROUTER = "openrouter/free";
+const DEFAULT_VISION_MODELS = [
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "particle-ai/particle-1:free",
+];
 const DEFAULT_MODELS = [
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
   "google/gemma-4-26b-a4b-it:free",
   "google/gemma-4-31b-it:free",
   "inclusionai/ling-3.0-flash-vl:free",
@@ -17,6 +22,7 @@ export type RouterOptions = {
   tools?: boolean;
   maxTokens?: number;
   deadline?: number;
+  acceptText?: (text: string) => boolean;
 };
 export class AIProviderError extends Error {
   constructor(
@@ -161,6 +167,7 @@ export function createFreeRouter(
       ...(process.env.OPENROUTER_FALLBACK_MODELS ?? "")
         .split(",")
         .map((s) => s.trim()),
+      ...(hasImage ? DEFAULT_VISION_MODELS : []),
       ...DEFAULT_MODELS,
     ];
     const eligible = catalog.filter(
@@ -345,6 +352,14 @@ export function createFreeRouter(
         if (typeof message.content === "string" && message.content.trim())
           parts.push({ text: message.content });
         if (!parts.length) throw new Error("Empty AI response");
+        if (opts.acceptText && !opts.acceptText(message.content ?? "")) {
+          lastError = new AIProviderError(
+            "Model tidak memberikan hasil yang bisa dibaca.",
+            502,
+            "AI_INVALID_RESPONSE",
+          );
+          continue;
+        }
         cooldown.delete(model);
         return {
           candidates: [{ content: { parts } }],

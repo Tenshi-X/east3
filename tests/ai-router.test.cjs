@@ -115,6 +115,19 @@ test("vision requires both images and tools; briefs allow text models without to
   assert.equal(f.catalogs(), 1);
 });
 
+test("default priorities prefer Nemotron Ultra for text and Nano Omni for photos", async () => {
+  const text = "nvidia/nemotron-3-ultra-550b-a55b:free";
+  const vision = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
+  const f = fixture([
+    model("google/gemma-4-26b-a4b-it:free", { architecture: { input_modalities: ["image"], output_modalities: ["text"] } }),
+    model(vision, { architecture: { input_modalities: ["image"], output_modalities: ["text"] } }),
+    model(text),
+  ]);
+  await f.request(messages, "system", tools);
+  await f.request([{ role: "user", parts: [{ inlineData: "data:image/png;base64,YQ==" }] }], "system", tools);
+  assert.deepEqual(f.calls.map((call) => call.model), [text, vision]);
+});
+
 test("fallback attempts are capped, with the free router always last", async () => {
   const f = fixture(
     ["a", "b", "c", "d"].map((id) => model(id)),
@@ -229,6 +242,18 @@ test("valid tool arguments are preserved and paid image/request pricing is exclu
     result.candidates[0].content.parts[0].functionCall.args,
     args,
   );
+});
+
+test("unusable task-specific output tries the next model without cooling down the first", async () => {
+  const f = fixture([model("a"), model("b")], ({ model }) => reply({
+    model, choices: [{ message: { content: model === "a" ? "incomplete" : "usable" } }],
+  }));
+  const result = await f.request(messages, "system", [], {
+    tools: false, acceptText: (text) => text === "usable",
+  });
+  assert.equal(result.modelUsed, "b");
+  await f.request(messages, "system", [], { tools: false });
+  assert.deepEqual(f.calls.map((call) => call.model), ["a", "b", "a"]);
 });
 
 test("catalog failure uses only the free router and coalesces concurrent refreshes", async () => {

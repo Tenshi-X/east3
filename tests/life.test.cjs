@@ -140,6 +140,40 @@ test('AI reads context then executes the requested action and returns a persiste
   assert.equal(JSON.parse(saved.params[4])[0].can_undo, true);
 });
 
+test('AI creates a wallet and a note as separate auditable writes', async () => {
+  db.queryOne = async sql => sql.includes('SELECT timezone') ? { timezone: tz } : sql.includes('FROM ai_conversations') ? { id: 'conversation-A' } : null;
+  const calls = [
+    { name: 'create_wallet', args: { name: ' Dana liburan ', type: 'bank', opening_balance: 125000 } },
+    { name: 'create_note', args: { title: 'Persiapan', type: 'sop', content: 'Bawa botol air.', tags: ['shift'] } },
+  ];
+  provider.callOpenRouter = async () => ({ candidates: [{ content: { parts: calls.map(functionCall => ({ functionCall })) } }] });
+  const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.body = data; return this; } };
+  await handleAIRequest({ headers: {}, body: { conversation_id: 'conversation-A', message: 'Buat kantong dan catatan' } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.body.actions.map(({ tool, can_undo }) => [tool, can_undo]), [['create_wallet', true], ['create_note', true]]);
+  assert.deepEqual(queries.find(q => q.sql.startsWith('INSERT INTO wallets')).params, ['user-A', 'Dana liburan', 'bank', 125000]);
+  assert.deepEqual(queries.find(q => q.sql.startsWith('INSERT INTO notes')).params, ['user-A', 'Persiapan', 'Bawa botol air.', 'sop', ['shift']]);
+  assert.ok(!queries.some(q => q.sql.startsWith('INSERT INTO transactions')));
+});
+
+test('photo preview accepts a full month for the requested agent and preserves unreadable dates', async () => {
+  const codes = Array(30).fill('1');
+  codes[14] = null;
+  provider.callOpenRouter = async (_history, _prompt, options) => {
+    const preview = { agent: 'Seva', month: '2026-11', codes, warnings: ['Periksa tanggal 15.'] };
+    assert.equal(options.acceptText(JSON.stringify({ ...preview, agent: 'Nama lain' })), false);
+    assert.equal(options.acceptText(JSON.stringify({ ...preview, month: '2026-10', codes: [...codes, 'L'] })), false);
+    assert.equal(options.acceptText(JSON.stringify({ ...preview, codes: codes.slice(1) })), false);
+    assert.equal(options.acceptText(JSON.stringify(preview)), true);
+  };
+  const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.body = data; return this; } };
+  await handleAIRequest({ headers: {}, body: { action: 'shift_preview', agent: 'Seva', month: '2026-11', image: 'data:image/png;base64,YQ==' } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.draft.rows.length, 30);
+  assert.deepEqual(response.body.draft.rows[14], { date: '2026-11-15', code: null });
+  assert.equal(queries.length, 0);
+});
+
 test('hydration schedule API reads only the authenticated profile and shifts without AI or writes', async () => {
   const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.body = data; return this; } };
   await handleAIRequest({ headers: {}, body: { action: 'life', op: 'hydration_schedule', params: { userId: 'foreign-user', timezone: 'UTC' } } }, response);

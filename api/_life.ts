@@ -352,6 +352,8 @@ const undoTables = new Set([
   "workout_logs",
   "daily_plan_states",
   "transactions",
+  "wallets",
+  "notes",
 ]);
 async function write(
   sql: SQL,
@@ -531,7 +533,26 @@ export async function executeLifeTool(
     await sql("SELECT pg_advisory_xact_lock(hashtext($1))", [userId]);
     const changes: Change[] = [];
     let message = "";
-    if (name === "create_event") {
+    if (name === "create_wallet") {
+      const { name: label, type = "other", opening_balance = 0 } = params;
+      if (
+        typeof label !== "string" || !label.trim() || label.trim().length > 80 ||
+        !["bank", "ewallet", "cash", "other"].includes(type) ||
+        !Number.isFinite(opening_balance) || Math.abs(opening_balance) > 9999999999999.99
+      ) throw new LifeError("Data kantong tidak valid.");
+      changes.push(await write(sql, "wallets", { name: label.trim(), type, opening_balance }, userId));
+      message = `Kantong “${label.trim()}” dibuat.`;
+    } else if (name === "create_note") {
+      const { title, content, type = "idea", tags = [] } = params;
+      if (
+        typeof title !== "string" || !title.trim() ||
+        typeof content !== "string" || !content.trim() ||
+        !["meeting", "idea", "sop", "journal", "bookmark"].includes(type) ||
+        !Array.isArray(tags) || tags.some((tag) => typeof tag !== "string")
+      ) throw new LifeError("Judul, isi, jenis, atau tag catatan tidak valid.");
+      changes.push(await write(sql, "notes", { title: title.trim(), content, type, tags }, userId));
+      message = `Catatan “${title.trim()}” disimpan.`;
+    } else if (name === "create_event") {
       const start = new Date(params.start_time),
         end = new Date(params.end_time);
       if (
@@ -950,6 +971,16 @@ const tool = (
   parameters: { type: "object", properties, required },
 });
 export const LIFE_TOOLS = [
+  tool(
+    "create_wallet",
+    "Membuat kantong keuangan baru (rekening, e-wallet, uang tunai, atau tabungan). Ini bukan transaksi.",
+    {
+      name: field("string", "Nama kantong, maksimal 80 karakter"),
+      type: field("string", "Jenis kantong, default other", { enum: ["bank", "ewallet", "cash", "other"] }),
+      opening_balance: field("number", "Saldo awal dalam Rupiah, default 0"),
+    },
+    ["name"],
+  ),
   tool(
     "get_life_context",
     "Membaca profil, shift, kesehatan, ID tugas, dan rencana harian. Gunakan sebelum menyusun atau mengubah rencana.",
