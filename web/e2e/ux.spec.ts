@@ -1,5 +1,31 @@
 import { test, expect } from "./fixtures";
 
+test("AI quota refreshes after sending and stays readable at narrow and wide widths", async ({ page, mock }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  let remaining = 1;
+  await page.route("**/api/ai-proxy", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body?.action === "quota") {
+      return route.fulfill({ json: { quota: { remaining, limit: 50 } } });
+    }
+    if (body?.action) return route.fallback();
+    remaining = 0;
+    await route.fulfill({ json: { message: "Jawaban tes." } });
+  });
+
+  await page.goto("/ai");
+  const quota = page.getByRole("status").filter({ hasText: "Kuota hari ini" });
+  await expect(quota).toHaveText("Kuota hari ini 1/50 panggilan tersisa");
+  await expect(quota).toBeInViewport();
+  expect(await page.locator(".chat-caption").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  await page.getByLabel("Pesan untuk Sela").fill("Halo Sela");
+  await page.getByRole("button", { name: "Kirim pesan" }).click();
+  await expect(quota).toHaveText("Kuota hari ini 0/50 panggilan tersisa");
+  await page.setViewportSize({ width: 960, height: 844 });
+  await expect(quota).toBeInViewport();
+});
+
 for (const fail of [false, true]) {
   test(`AI clears the composer while waiting and ${fail ? "restores a failed draft" : "keeps a successful message"}`, async ({
     page,
@@ -13,6 +39,7 @@ for (const fail of [false, true]) {
       release = resolve;
     });
     await page.route("**/api/ai-proxy", async (route) => {
+      if (route.request().postDataJSON()?.action === "quota") return route.fallback();
       await gate;
       await route.fulfill({
         status: fail ? 503 : 200,

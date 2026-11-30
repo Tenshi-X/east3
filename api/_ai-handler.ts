@@ -1,5 +1,5 @@
 import { compactHistory, compactLifeContext } from "./_ai-context";
-import { AIProviderError } from "./_openrouter";
+import { AIProviderError, getDailyFreeQuota } from "./_openrouter";
 import { query, queryOne } from "./_db";
 import { requireUser } from "./_auth";
 import { searchNotesSemantic } from "./_embedding";
@@ -65,6 +65,11 @@ async function processAIRequest(
     image,
     query: searchQuery,
   } = req.body ?? {};
+
+  if (action === "quota") {
+    const quota = await getDailyFreeQuota().catch(() => null);
+    return res.json({ quota });
+  }
 
   // One shared deadline across all chat/tool rounds.
   const deadline = Date.now() + 55_000;

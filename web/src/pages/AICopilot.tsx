@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api";
+import { api, type AIQuota } from "../api";
 import { useSearchParams } from "react-router-dom";
 import { ShiftReview } from "../ShiftImport";
 import MemoryDraft from "../MemoryDraft";
@@ -36,6 +36,33 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
   const stick = useRef(true);
   const [search] = useSearchParams();
   const [undone, setUndone] = useState<string[]>([]);
+  const [quota, setQuota] = useState<AIQuota | null>();
+  useEffect(() => {
+    if (!active || sending) return;
+
+    let controller: AbortController | undefined;
+    const refresh = async () => {
+      if (document.visibilityState === "hidden") return;
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      try {
+        const { quota } = await api.aiQuota(request.signal);
+        if (!request.signal.aborted) setQuota(quota);
+      } catch {
+        if (!request.signal.aborted) setQuota(null);
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [active, sending]);
   useEffect(() => {
     const text = search.get("text");
     if (text) setInput(text);
@@ -334,11 +361,18 @@ export default function AICopilot({ active = true }: { active?: boolean }) {
             onClick={() => void send()}
           />
         </div>
-        <p className="chat-caption">
-          {reading
-            ? "Menyiapkan gambar…"
-            : "Sela memakai AI. Periksa kembali informasi penting."}
-        </p>
+        <div className="chat-caption">
+          <span role="status">
+            {quota ? (
+              <>Kuota hari ini <strong>{quota.remaining}/{quota.limit}</strong> panggilan tersisa</>
+            ) : quota === null ? "Kuota AI belum tersedia" : "Memuat kuota AI…"}
+          </span>
+          <span>
+            {reading
+              ? "Menyiapkan gambar…"
+              : "Sela memakai AI. Periksa kembali informasi penting."}
+          </span>
+        </div>
       </div>
     </div>
   );

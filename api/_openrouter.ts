@@ -33,6 +33,27 @@ export class AIProviderError extends Error {
     super(message);
   }
 }
+
+export async function getDailyFreeQuota() {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const response = await fetch("https://openrouter.ai/api/v1/key", {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(3_500),
+  });
+  if (!response.ok) return null;
+
+  const quota = (await response.json())?.data?.free_model_daily_requests;
+  if (!quota) return null;
+  const { limit, remaining } = quota;
+  if (
+    !Number.isSafeInteger(limit) || limit <= 0 ||
+    !Number.isSafeInteger(remaining) || remaining < 0 || remaining > limit
+  ) return null;
+  return { limit, remaining } as { limit: number; remaining: number };
+}
+
 const zero = (value: unknown) =>
   ((typeof value === "string" && value.trim() !== "") ||
     typeof value === "number") &&

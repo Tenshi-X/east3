@@ -262,6 +262,7 @@ export async function mockAPI(page: Page, authed = true): Promise<Mock> {
         user: { id: "user", display_name: "Seva", email: "seva@example.test" },
       });
     if (url.pathname === "/api/ai-proxy") {
+      if (body.action === "quota") return json({ quota: { limit: 50, remaining: 42 } });
       if (body.action === "life") {
         if (body.op === "get") return json(lifeContext(body.params?.date));
         if (body.op === "hydration_schedule")

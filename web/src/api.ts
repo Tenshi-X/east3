@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { createReadCache } from "./readCache";
 
 const reads = createReadCache();
+export type AIQuota = { limit: number; remaining: number };
 export function invalidateData() {
   reads.clear();
 }
@@ -159,6 +160,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ message, conversation_id, image }),
     }),
+  aiQuota: (signal: AbortSignal): Promise<{ quota: AIQuota | null }> =>
+    request("/api/ai-proxy", {
+      method: "POST",
+      body: JSON.stringify({ action: "quota" }),
+      signal,
+    }, true),
   morningBrief: (date: string) =>
     request("/api/ai-proxy", {
       method: "POST",

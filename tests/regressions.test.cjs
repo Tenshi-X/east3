@@ -285,7 +285,7 @@ test('client pagination includes transactions beyond 1,000 rows and uses the And
 });
 
 // Run the actual form callbacks without a DOM or a network connection.
-function component(file, api) {
+function component(file, api, globals) {
   let state = [], cursor = 0, effects = [], tree;
   const react = {
     useState(initial) { const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], next => { state[i] = typeof next === 'function' ? next(state[i]) : next; }]; },
@@ -301,7 +301,7 @@ function component(file, api) {
     changed() {}, messageOf: error => error.message,
   };
   for (const name of ['Button','Field','Form','Icon','IconButton','LoadingState','Modal','Segments','Fab','EmptyState','ErrorState','Section']) ui[name] = function View() {};
-  const mod = browserModule(file, { react, 'react-router-dom': { useNavigate: () => () => {}, useSearchParams: () => [new URLSearchParams()] }, '../ui': ui, '../habits': browserModule('habits.ts', {}), '../HydrationReminders': { HydrationSettings: function View() {} }, '../HabitProgress': { default: function View() {} }, '../../../shared/life': require('../shared/life'), '../useLocalDay': { useLocalDay: todayStr }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../api': { api, todayStr, localDate: value => value.slice(0, 10) } });
+  const mod = browserModule(file, { globals, react, 'react-router-dom': { useNavigate: () => () => {}, useSearchParams: () => [new URLSearchParams()] }, '../ui': ui, '../habits': browserModule('habits.ts', {}), '../HydrationReminders': { HydrationSettings: function View() {} }, '../HabitProgress': { default: function View() {} }, '../../../shared/life': require('../shared/life'), '../useLocalDay': { useLocalDay: todayStr }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../api': { api, todayStr, localDate: value => value.slice(0, 10) } });
   function render() { cursor = 0; effects = []; tree = mod.default({}); return tree; }
   function find(predicate, value) {
     if (arguments.length === 1) value = tree;
@@ -362,13 +362,48 @@ test('Habit check-in can be undone without leaving the day completed', async () 
 test('AI page restores persisted messages when reopened', async () => {
   let filters;
   const ui = component('pages/AICopilot.tsx', {
+    aiQuota: async () => ({ quota: { limit: 50, remaining: 42 } }),
     list: async () => ({ data: [{ id: 'existing-conversation' }] }),
     listAll: async (table, params) => { filters = params; assert.equal(table, 'ai_messages'); return { data: [{ role: 'user', content: 'Saved question' }, { role: 'assistant', content: 'Saved answer' }] }; },
+  }, {
+    AbortController,
+    document: { visibilityState: 'visible', addEventListener() {} },
+    window: { setInterval() {} },
   });
   await ui.mount();
   assert.equal(filters.filter_eq_conversation_id, 'existing-conversation');
   assert.equal(filters.order_dir, 'asc');
   assert.ok(ui.find(x => x.props.className === 'bubble assistant' && JSON.stringify(x.props.children).includes('Saved answer')));
+});
+
+test('AI daily quota reads OpenRouter metadata without using a model or exposing key details', async t => {
+  const originalKey = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'test-quota-key';
+  t.after(() => {
+    if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = originalKey;
+  });
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://openrouter.ai/api/v1/key');
+    assert.equal(options.headers.Authorization, 'Bearer test-quota-key');
+    return Response.json({ data: { label: 'internal metadata', free_model_daily_requests: { limit: 50, remaining: 0, used: 50 } } });
+  });
+  const res = response();
+  await handleAIRequest({ headers: {}, body: { action: 'quota' } }, res);
+  assert.deepEqual(res.body, { quota: { limit: 50, remaining: 0 } });
+  assert.equal(queries.length, 0);
+
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 401 }));
+  const unavailable = response();
+  await handleAIRequest({ headers: {}, body: { action: 'quota' } }, unavailable);
+  assert.equal(unavailable.statusCode, 200);
+  assert.deepEqual(unavailable.body, { quota: null });
+
+  auth.requireUser = async () => ({ error: 'Unauthorized' });
+  const unauthenticated = response();
+  await handleAIRequest({ headers: {}, body: { action: 'quota' } }, unauthenticated);
+  assert.equal(unauthenticated.statusCode, 401);
+  assert.equal(fetch.mock.callCount(), 2);
 });
 
 test('AI exposes daily quota errors without persisting a successful reply', async t => {
